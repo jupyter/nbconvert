@@ -78,3 +78,15 @@ class TestWebPDFExporter(ExportersTestsBase):
             pytest.raises(RuntimeError, match="Playwright is not installed"),
         ):
             exporter.from_notebook_node(nb)
+
+    def test_webpdf_without_playwright_does_not_download_chromium(self):
+        exporter = WebPDFExporter(allow_chromium_download=True)
+        with open(self._get_notebook(), encoding="utf-8") as f:
+            nb = Exporter().from_file(f, resources={})[0]
+        with (
+            patch("builtins.__import__", monkey_import_notfound),
+            patch("subprocess.check_call") as check_call,
+            pytest.raises(RuntimeError, match="Playwright is not installed"),
+        ):
+            exporter.from_notebook_node(nb)
+        check_call.assert_not_called()

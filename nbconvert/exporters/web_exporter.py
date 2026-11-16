@@ -119,6 +119,10 @@ class WebExporter(HTMLExporter):
                 )
                 raise RuntimeError(msg) from e
 
+            if self.allow_chromium_download:
+                cmd = [sys.executable, "-m", "playwright", "install", "chromium"]
+                subprocess.check_call(cmd)  # noqa: S603
+
             playwright = await async_playwright().start()
             chromium = playwright.chromium
 
@@ -161,10 +165,6 @@ class WebExporter(HTMLExporter):
                     await browser.close()
                 finally:
                     await playwright.stop()
-
-        if self.allow_chromium_download:
-            cmd = [sys.executable, "-m", "playwright", "install", "chromium"]
-            subprocess.check_call(cmd)  # noqa: S603
 
         # Create a temporary file to pass the HTML code to Chromium:
         # Unfortunately, tempfile on Windows does not allow for an already open
