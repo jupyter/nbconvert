@@ -10,7 +10,8 @@ import nbformat
 import pytest
 from traitlets.tests.utils import check_help_all_output
 
-from nbconvert.exporters import HTMLExporter
+from nbconvert.exporters import HTMLExporter, WebHTMLExporter, WebPDFExporter
+from nbconvert.nbconvertapp import NbConvertApp
 from nbconvert.postprocessors import PostProcessorBase
 
 from .base import TestsBase
@@ -670,3 +671,17 @@ class TestNbConvertApp(TestsBase):
             self.nbconvert("dir1/notebook1.ipynb dir2/notebook1.ipynb --to markdown")
             assert os.path.isfile("dir1/notebook1.md")
             assert os.path.isfile("dir2/notebook1.md")
+
+
+@pytest.mark.parametrize("exporter_class", [WebHTMLExporter, WebPDFExporter])
+def test_allow_chromium_download_flag(exporter_class):
+    app = NbConvertApp()
+    app.initialize(["--allow-chromium-download"])
+    assert exporter_class(config=app.config).allow_chromium_download
+
+
+@pytest.mark.parametrize("exporter_class", [WebHTMLExporter, WebPDFExporter])
+def test_disable_chromium_sandbox_flag(exporter_class):
+    app = NbConvertApp()
+    app.initialize(["--disable-chromium-sandbox"])
+    assert exporter_class(config=app.config).disable_sandbox

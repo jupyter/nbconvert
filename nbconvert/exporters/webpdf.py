@@ -5,15 +5,16 @@
 
 from traitlets import Bool, default
 
-from .webhtml import PLAYWRIGHT_INSTALLED, WebHTMLExporter  # noqa: F401
+from .web_exporter import PLAYWRIGHT_INSTALLED, WebExporter  # noqa: F401
 
-# NOTE: reexport PLAYWRIGHT_INSTALLED from webhtml for backwards compatibility
+# NOTE: reexport PLAYWRIGHT_INSTALLED from web_exporter for backwards compatibility
 
 
-class WebPDFExporter(WebHTMLExporter):
+# Not a WebHTMLExporter subclass: traitlets would move its CLI flag config to this class.
+class WebPDFExporter(WebExporter):
     """Writer designed to write to PDF files.
 
-    This inherits from :class:`WebHTMLExporter`. It creates the HTML using the
+    This inherits from :class:`WebExporter`. It creates the HTML using the
     template machinery, and then run playwright to create a pdf.
     """
 
