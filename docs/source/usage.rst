@@ -79,8 +79,9 @@ WebHTML
 * ``--to webhtml``
 
   Generates an HTML document by first rendering the notebook to HTML, loading the HTML in headless
-  Chromium, and serializing the resulting DOM back to a file. This exporter supports the same
-  templates as ``--to html``.
+  Chromium, and serializing the resulting DOM back to a file. The scripts are removed from the
+  saved file, because they already ran. Use ``--to html`` to keep them. This exporter supports
+  the same templates as ``--to html``.
 
   The webhtml exporter requires the ``playwright`` Chromium automation library, which
   can be installed via ``nbconvert[webhtml]``.

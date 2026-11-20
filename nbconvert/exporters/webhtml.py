@@ -23,3 +23,13 @@ class WebHTMLExporter(WebExporter):
     @default("template_name")
     def _template_name_default(self):
         return "webhtml"
+
+    def run_playwright(self, html, _postprocess=None):
+        """Run playwright."""
+
+        async def _remove_scripts(page):
+            # The scripts already ran; a browser that opens the file would run them again.
+            await page.evaluate("document.querySelectorAll('script').forEach(s => s.remove())")
+            return await page.content()
+
+        return super().run_playwright(html, _postprocess=_postprocess or _remove_scripts)

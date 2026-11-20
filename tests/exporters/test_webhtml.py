@@ -7,6 +7,7 @@ import builtins
 from unittest.mock import patch
 
 import pytest
+from nbformat.v4 import new_code_cell, new_notebook, new_output
 
 from nbconvert.exporters.exporter import Exporter
 from nbconvert.exporters.webhtml import PLAYWRIGHT_INSTALLED, WebHTMLExporter
@@ -51,6 +52,18 @@ class TestWebHTMLExporter(ExportersTestsBase):
             self._get_notebook()
         )
         assert "<html" in output
+
+    @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
+    @pytest.mark.network
+    def test_export_replaces_scripts_with_their_output(self):
+        script = "<script>document.write('<b>' + 'written' + '</b>')</script>"
+        output = new_output("display_data", data={"text/html": script})
+        nb = new_notebook(cells=[new_code_cell(outputs=[output])])
+
+        html, _resources = WebHTMLExporter(allow_chromium_download=True).from_notebook_node(nb)
+
+        assert "<b>written</b>" in html
+        assert "<script" not in html
 
     @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
     def test_webhtml_without_chromium(self):
