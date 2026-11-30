@@ -35,7 +35,31 @@
 {%- block html_head_js_mermaidjs -%}
 <script type="module">
   import mermaid from '{{ resources.mermaid_js_url }}';
-  mermaid.initialize({ startOnLoad: true });
+  const canRender = typeof mermaid.run === 'function';
+  mermaid.initialize({ startOnLoad: !canRender });
+  window.addEventListener('load', async () => {
+    if (!canRender) return;
+    const diagrams = Array.from(document.querySelectorAll('.mermaid'));
+    if (!diagrams.length) return;
+
+    // Reveal hides distant slides with display: none. Mermaid needs measurable
+    // elements to lay out the SVG, including diagrams on those slides.
+    const staging = document.createElement('div');
+    staging.style.cssText = 'position: absolute; visibility: hidden;';
+    document.querySelector('.reveal').appendChild(staging);
+    const positions = diagrams.map(diagram => {
+      const position = document.createComment('mermaid');
+      diagram.replaceWith(position);
+      staging.appendChild(diagram);
+      return position;
+    });
+    try {
+      await mermaid.run({ nodes: diagrams });
+    } finally {
+      diagrams.forEach((diagram, i) => positions[i].replaceWith(diagram));
+      staging.remove();
+    }
+  });
 </script>
 {%- endblock html_head_js_mermaidjs -%}
 {%- endblock html_head_js -%}
