@@ -54,8 +54,14 @@ def citation2latex(s):
 
 
 _FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})")
-# A code span may span several lines, but not a blank line (paragraph break)
-_CODE_SPAN_RE = re.compile(r"(?<!`)(`+)(?!`)((?:(?!\n[ \t]*\n).)+?)(?<!`)\1(?!`)", re.DOTALL)
+# A code span may span several lines, but not a blank line (paragraph break).
+# Backslash escapes (e.g. "\`") and backtick runs that do not open a code span
+# are matched by the other alternatives, so that they are consumed and skipped
+# instead of being taken as code span delimiters.
+_CODE_SPAN_RE = re.compile(
+    r"((`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)\2(?!`))|\\.|`+",
+    re.DOTALL,
+)
 
 
 def _blank(text):
@@ -90,7 +96,7 @@ def _mask_code(s):
     masked = "".join(lines)
 
     # Inline code spans
-    return _CODE_SPAN_RE.sub(lambda m: _blank(m.group(0)), masked)
+    return _CODE_SPAN_RE.sub(lambda m: _blank(m.group(0)) if m.group(1) else m.group(0), masked)
 
 
 # -----------------------------------------------------------------------------

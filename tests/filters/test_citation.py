@@ -139,6 +139,12 @@ Bar \cite{granger2013}""",
     # Inline code spans are left untouched
     r"""Use `<cite data-cite=asdf>Text</cite>` for <cite data-cite=qwer>Text</cite>.""": r"""Use `<cite data-cite=asdf>Text</cite>` for \cite{qwer}.""",
     r"""``<cite data-cite=asdf>`</cite>`` <cite data-cite=qwer>Text</cite>""": r"""``<cite data-cite=asdf>`</cite>`` \cite{qwer}""",
+    r"""See ` <cite data-cite=demo>Demo</cite> `.""": r"""See ` <cite data-cite=demo>Demo</cite> `.""",
+    # Escaped backticks are literal punctuation, not code span delimiters
+    r"""See \` <cite data-cite=demo>Demo</cite> \`.""": r"""See \` \cite{demo} \`.""",
+    r"""\``<cite data-cite=asdf>A</cite>` <cite data-cite=qwer>B</cite>""": r"""\``<cite data-cite=asdf>A</cite>` \cite{qwer}""",
+    # An escaped backslash does not escape the following backtick
+    r"""\\`<cite data-cite=asdf>A</cite>` <cite data-cite=qwer>B</cite>""": r"""\\`<cite data-cite=asdf>A</cite>` \cite{qwer}""",
 }
 
 
