@@ -3,6 +3,8 @@
 {% from 'mermaidjs.html.j2' import mermaid_js %}
 {% from 'jupyter_widgets.html.j2' import jupyter_widgets %}
 
+{% block codecell_extra_classes %}{% if cell.metadata.scrolled is true %} jp-mod-outputsScrolled{% endif %}{% endblock %}
+
 {%- block header -%}
 <!DOCTYPE html>
 <html lang="{{ resources.language_code }}">
@@ -95,6 +97,11 @@ a.anchor-link {
 }
 
 @media print {
+  .jp-CodeCell.jp-mod-outputsScrolled .jp-Cell-outputArea {
+    max-height: none;
+    overflow: visible;
+  }
+
   .jp-Cell-inputWrapper,
   .jp-Cell-outputWrapper {
     display: block;

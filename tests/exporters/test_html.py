@@ -9,6 +9,7 @@ import re
 from tempfile import TemporaryDirectory
 
 import pytest
+from bs4 import BeautifulSoup
 from nbformat import v4
 from traitlets.config import Config
 
@@ -51,6 +52,26 @@ class TestHTMLExporter(ExportersTestsBase):
         """
         (output, _resources) = HTMLExporter(template_name="lab").from_filename(self._get_notebook())
         assert len(output) > 0
+
+    def test_lab_output_scrolling(self):
+        metadata = [{"scrolled": True}, {"scrolled": False}, {"scrolled": "auto"}, {}]
+        notebook = v4.new_notebook(
+            cells=[
+                v4.new_code_cell(
+                    metadata=cell_metadata,
+                    outputs=[v4.new_output("stream", name="stdout", text="cell output")],
+                )
+                for cell_metadata in metadata
+            ]
+        )
+        output, _ = HTMLExporter(template_name="lab").from_notebook_node(notebook)
+        cells = BeautifulSoup(output, "html.parser").select(".jp-CodeCell")
+        assert ["jp-mod-outputsScrolled" in cell["class"] for cell in cells] == [
+            True,
+            False,
+            False,
+            False,
+        ]
 
     def test_prompt_number(self):
         """
