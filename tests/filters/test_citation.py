@@ -109,6 +109,36 @@ $1 < 2$ is true, but $3 > 4$ is false
 
 1 < 2 it is even worse if it is alone in a line.
 """,
+    # Fenced code blocks are left untouched
+    r"""Foo
+```
+<cite data-cite="granger2013">(Granger, 2013)</cite>
+```
+Bar <cite data-cite="granger2013">(Granger, 2013)</cite>""": r"""Foo
+```
+<cite data-cite="granger2013">(Granger, 2013)</cite>
+```
+Bar \cite{granger2013}""",
+    r"""~~~~ html
+<cite data-cite=asdf>Test
+~~~
+</cite>
+~~~~
+<cite data-cite=qwer>Test</cite> Foo""": r"""~~~~ html
+<cite data-cite=asdf>Test
+~~~
+</cite>
+~~~~
+\cite{qwer} Foo""",
+    # Unclosed fenced code block extends to the end
+    r"""<cite data-cite=asdf>A</cite>
+```
+<cite data-cite=qwer>B</cite>""": r"""\cite{asdf}
+```
+<cite data-cite=qwer>B</cite>""",
+    # Inline code spans are left untouched
+    r"""Use `<cite data-cite=asdf>Text</cite>` for <cite data-cite=qwer>Text</cite>.""": r"""Use `<cite data-cite=asdf>Text</cite>` for \cite{qwer}.""",
+    r"""``<cite data-cite=asdf>`</cite>`` <cite data-cite=qwer>Text</cite>""": r"""``<cite data-cite=asdf>`</cite>`` \cite{qwer}""",
 }
 
 
