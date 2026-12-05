@@ -343,7 +343,7 @@ class TemplateExporter(Exporter):
 
         Parameters
         ----------
-        config : config
+        config : ``traitlets.config.Config``, optional
             User configuration instance.
         extra_loaders : list[of Jinja Loaders]
             ordered list of Jinja loader to find templates. Will be tried in order

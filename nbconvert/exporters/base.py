@@ -47,8 +47,10 @@ def export(exporter, nb, **kw):
         signature as the base Exporter class.
     nb : :class:`~nbformat.NotebookNode`
         The notebook to export.
-    config : config (optional, keyword arg)
-        User configuration instance.
+    config : ``traitlets.config.Config``, optional
+        Configuration passed to the exporter constructor when ``exporter`` is a
+        class. When passing an exporter instance, configure it before calling
+        ``export``.
     resources : dict (optional, keyword arg)
         Resources used in the conversion process.
 
@@ -88,9 +90,18 @@ def export(exporter, nb, **kw):
 
 
 def get_exporter(name, config=None):
-    """Given an exporter name or import path, return a class ready to be instantiated
+    """Given an exporter name or import path, return a class ready to be instantiated.
 
-    Raises ExporterName if exporter is not found or ExporterDisabledError if not enabled
+    Parameters
+    ----------
+    name : str
+        Exporter name or import path.
+    config : ``traitlets.config.Config``, optional
+        Configuration used to check whether the exporter is enabled.
+        Pass it to the returned class when creating your own exporter instance.
+
+    Raises ExporterNameError if the exporter is not found or
+    ExporterDisabledError if it is disabled.
     """
 
     if config is None:
@@ -126,10 +137,15 @@ def get_exporter(name, config=None):
 
 
 def get_export_names(config=None):
-    """Return a list of the currently supported export targets
+    """Return a list of the currently supported export targets.
 
     Exporters can be found in external packages by registering
     them as an nbconvert.exporter entrypoint.
+
+    Parameters
+    ----------
+    config : ``traitlets.config.Config``, optional
+        Configuration used when filtering the list to enabled exporters.
     """
 
     exporters = sorted(e.name for e in entry_points(group="nbconvert.exporters"))
