@@ -4,10 +4,11 @@
 # Distributed under the terms of the Modified BSD License.
 
 import builtins
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from nbformat.v4 import new_code_cell, new_notebook, new_output
+from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook, new_output
 
 from nbconvert.exporters.exporter import Exporter
 from nbconvert.exporters.webhtml import PLAYWRIGHT_INSTALLED, WebHTMLExporter
@@ -15,6 +16,16 @@ from nbconvert.exporters.webhtml import PLAYWRIGHT_INSTALLED, WebHTMLExporter
 from .base import ExportersTestsBase
 
 real_import = builtins.__import__
+
+
+def widget_notebook():
+    view = {"model_id": "slider", "version_major": 2, "version_minor": 0}
+    output = new_output("display_data", data={"application/vnd.jupyter.widget-view+json": view})
+    state = {"state": {"slider": {}}, "version_major": 2, "version_minor": 0}
+    return new_notebook(
+        cells=[new_code_cell(outputs=[output])],
+        metadata={"widgets": {"application/vnd.jupyter.widget-state+json": state}},
+    )
 
 
 class FakeBrowser:
@@ -64,6 +75,41 @@ class TestWebHTMLExporter(ExportersTestsBase):
 
         assert "<b>written</b>" in html
         assert "<script" not in html
+
+    @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
+    @pytest.mark.network
+    def test_export_waits_for_mathjax(self):
+        mathjax_url = Path(self._get_files_path(), "delayed_mathjax.js").as_uri()
+        exporter = WebHTMLExporter(allow_chromium_download=True, mathjax_url=mathjax_url)
+
+        html, _resources = exporter.from_notebook_node(
+            new_notebook(cells=[new_markdown_cell("$x$")])
+        )
+
+        assert 'class="typeset"' in html
+
+    @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
+    @pytest.mark.network
+    def test_export_waits_for_widgets(self):
+        widget_renderer_url = Path(self._get_files_path(), "delayed_widget_manager.js").as_uri()
+        exporter = WebHTMLExporter(
+            allow_chromium_download=True, widget_renderer_url=widget_renderer_url
+        )
+
+        html, _resources = exporter.from_notebook_node(widget_notebook())
+
+        assert 'class="rendered"' in html
+
+    @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
+    @pytest.mark.network
+    def test_export_stops_waiting_for_widgets_that_do_not_render(self):
+        missing_url = Path(self._get_files_path(), "missing_widget_manager.js").as_uri()
+        exporter = WebHTMLExporter(allow_chromium_download=True, widget_renderer_url=missing_url)
+
+        with patch("nbconvert.exporters.web_exporter.RENDER_WAIT_LIMIT", 1):
+            html, _resources = exporter.from_notebook_node(widget_notebook())
+
+        assert "<html" in html
 
     @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
     def test_webhtml_without_chromium(self):
