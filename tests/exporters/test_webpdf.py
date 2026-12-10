@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from nbconvert.exporters.exporter import Exporter
-from nbconvert.exporters.web_exporter import _run_coroutine, WebExporter
+from nbconvert.exporters.web_exporter import WebExporter, _run_coroutine
 from nbconvert.exporters.webpdf import PLAYWRIGHT_INSTALLED, WebPDFExporter
 
 from .base import ExportersTestsBase
