@@ -52,6 +52,14 @@ SAVE_PAGE = r"""
     image.height = canvas.height;
     canvas.replaceWith(image);
   }
+  // Handlers such as onload and onerror would run again in a browser that opens the file.
+  for (const element of document.querySelectorAll("*")) {
+    for (const name of element.getAttributeNames()) {
+      if (name.startsWith("on") && name in element) {
+        element.removeAttribute(name);
+      }
+    }
+  }
   // The scripts already ran; a browser that opens the file would run them again.
   for (const script of document.querySelectorAll("script")) {
     script.remove();

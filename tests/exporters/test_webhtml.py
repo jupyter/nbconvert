@@ -137,6 +137,16 @@ class TestWebHTMLExporter(ExportersTestsBase):
 
     @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
     @pytest.mark.network
+    def test_export_removes_event_handler_attributes(self):
+        image = """<img src="missing.png" alt="" onerror="this.after('handled')">"""
+        exporter = WebHTMLExporter(allow_chromium_download=True)
+
+        html, _resources = exporter.from_notebook_node(html_notebook(image))
+
+        assert "onerror" not in html
+
+    @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
+    @pytest.mark.network
     def test_export_waits_for_mathjax(self):
         mathjax_url = Path(self._get_files_path(), "delayed_mathjax.js").as_uri()
         exporter = WebHTMLExporter(allow_chromium_download=True, mathjax_url=mathjax_url)
