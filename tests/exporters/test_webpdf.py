@@ -68,7 +68,7 @@ class TestWebPDFExporter(ExportersTestsBase):
     def test_export_without_pagination_passes_size_in_pixels(self):
         """Playwright before 1.64 rejects a page size given as a number."""
         page = AsyncMock()
-        page.evaluate.return_value = {"width": 800, "height": 20000}
+        page.evaluate.return_value = {"width": 800, "height": 30000}
         page.pdf.return_value = b"%PDF"
 
         def run_playwright(html, _postprocess):
@@ -77,7 +77,7 @@ class TestWebPDFExporter(ExportersTestsBase):
         with patch.object(WebExporter, "run_playwright", side_effect=run_playwright):
             WebPDFExporter(paginate=False).from_filename(self._get_notebook())
 
-        page.pdf.assert_awaited_once_with(print_background=True, width="800px", height="14400px")
+        page.pdf.assert_awaited_once_with(print_background=True, width="800px", height="19200px")
 
     @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
     def test_webpdf_without_chromium(self):

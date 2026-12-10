@@ -68,11 +68,11 @@ class WebPDFExporter(WebExporter):
                 )
                 width = dimensions["width"]
                 height = dimensions["height"]
-                # 200 inches is the maximum size for Adobe Acrobat Reader.
+                # 200 inches is the maximum size for Adobe Acrobat Reader; an inch is 96 CSS pixels.
                 pdf_params.update(
                     {
-                        "width": f"{min(width, 200 * 72)}px",
-                        "height": f"{min(height, 200 * 72)}px",
+                        "width": f"{min(width, 200 * 96)}px",
+                        "height": f"{min(height, 200 * 96)}px",
                     }
                 )
             return await page.pdf(**pdf_params)
