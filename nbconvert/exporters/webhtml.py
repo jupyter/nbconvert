@@ -9,6 +9,29 @@ from .web_exporter import PLAYWRIGHT_INSTALLED, WebExporter  # noqa: F401
 
 __all__ = ("WebHTMLExporter",)
 
+SAVE_PAGE = r"""
+() => {
+  // page.content() saves attributes, but scripts set form values as properties.
+  for (const input of document.querySelectorAll("input")) {
+    if (input.type === "checkbox" || input.type === "radio") {
+      input.toggleAttribute("checked", input.checked);
+    } else if (input.type !== "file" && input.type !== "password") {
+      input.setAttribute("value", input.value);
+    }
+  }
+  for (const option of document.querySelectorAll("option")) {
+    option.toggleAttribute("selected", option.selected);
+  }
+  for (const textarea of document.querySelectorAll("textarea")) {
+    textarea.textContent = textarea.value;
+  }
+  // The scripts already ran; a browser that opens the file would run them again.
+  for (const script of document.querySelectorAll("script")) {
+    script.remove();
+  }
+}
+"""
+
 
 class WebHTMLExporter(WebExporter):
     """Writer designed to write to HTML files after rendering in a browser.
@@ -27,9 +50,8 @@ class WebHTMLExporter(WebExporter):
     def run_playwright(self, html, _postprocess=None):
         """Run playwright."""
 
-        async def _remove_scripts(page):
-            # The scripts already ran; a browser that opens the file would run them again.
-            await page.evaluate("document.querySelectorAll('script').forEach(s => s.remove())")
+        async def _save_page(page):
+            await page.evaluate(SAVE_PAGE)
             return await page.content()
 
-        return super().run_playwright(html, _postprocess=_postprocess or _remove_scripts)
+        return super().run_playwright(html, _postprocess=_postprocess or _save_page)

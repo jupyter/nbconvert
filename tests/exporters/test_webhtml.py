@@ -28,6 +28,11 @@ def widget_notebook():
     )
 
 
+def html_notebook(html):
+    output = new_output("display_data", data={"text/html": html})
+    return new_notebook(cells=[new_code_cell(outputs=[output])])
+
+
 class FakeBrowser:
     executable_path: str = ""
 
@@ -75,6 +80,28 @@ class TestWebHTMLExporter(ExportersTestsBase):
 
         assert "<b>written</b>" in html
         assert "<script" not in html
+
+    @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
+    @pytest.mark.network
+    def test_export_keeps_form_control_values_that_scripts_set(self):
+        form = (
+            '<input id="typed"><input id="ticked" type="checkbox"><textarea id="written"></textarea>'
+            '<select id="chosen"><option>first</option><option>second</option></select>'
+            "<script>"
+            "document.getElementById('typed').value = 'typed';"
+            "document.getElementById('ticked').checked = true;"
+            "document.getElementById('written').value = 'written';"
+            "document.getElementById('chosen').value = 'second';"
+            "</script>"
+        )
+        exporter = WebHTMLExporter(allow_chromium_download=True)
+
+        html, _resources = exporter.from_notebook_node(html_notebook(form))
+
+        assert '<input id="typed" value="typed">' in html
+        assert '<input id="ticked" type="checkbox" checked="">' in html
+        assert '<textarea id="written">written</textarea>' in html
+        assert '<option selected="">second</option>' in html
 
     @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
     @pytest.mark.network
