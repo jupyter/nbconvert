@@ -11,11 +11,15 @@ from within Jinja templates.
 # not import time, when it may not be needed.
 
 from html import escape
+from typing import TYPE_CHECKING
 from warnings import warn
 
 from traitlets import Dict, observe
 
 from nbconvert.utils.base import NbConvertBase
+
+if TYPE_CHECKING:
+    from pygments.lexer import Lexer
 
 MULTILINE_OUTPUTS = ["text", "html", "svg", "latex", "javascript", "json"]
 
@@ -165,7 +169,7 @@ def _pygments_highlight(
     if language.startswith("ipython") and metadata and "magics_language" in metadata:
         language = metadata["magics_language"]
 
-    lexer = None
+    lexer: Lexer | None = None
     if language == "ipython2":
         try:
             from IPython.lib.lexers import IPythonLexer  # noqa: PLC0415

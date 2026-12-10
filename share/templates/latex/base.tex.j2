@@ -88,6 +88,8 @@ override this.-=))
     \usepackage{booktabs}  % table support for pandoc > 1.12.2
     \usepackage{array}     % table support for pandoc >= 2.11.3
     \usepackage{calc}      % table minipage width calculation for pandoc >= 2.11.1
+    % pandoc >= 3.8.2.1 sets \LTcaptype{none}; templates that worked around it define the counter too
+    \AtBeginDocument{\ifcsname c@none\endcsname\else\newcounter{none}\fi}
     \usepackage[inline]{enumitem} % IRkernel/repr support (it uses the enumerate* environment)
     \usepackage[normalem]{ulem} % ulem is needed to support strikethroughs (\sout)
                                 % normalem makes italics be italics, not underlines
