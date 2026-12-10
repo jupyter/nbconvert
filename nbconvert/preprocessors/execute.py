@@ -6,6 +6,7 @@ and updates outputs"""
 
 from __future__ import annotations
 
+import os
 import typing as t
 from warnings import warn
 
@@ -78,7 +79,9 @@ class ExecutePreprocessor(Preprocessor, NotebookClient):
         resources : dictionary (optional)
             Additional resources used in the conversion process. For example,
             passing ``{'metadata': {'path': run_path}}`` sets the
-            execution path to ``run_path``.
+            execution path to ``run_path``. Adding ``'filename': nb_path``
+            to ``'metadata'`` sets ``__session__`` to ``nb_path`` in IPython
+            kernels.
         km: KernelManager (optional)
             Optional kernel manager. If none is provided, a kernel manager will
             be created.
@@ -94,7 +97,12 @@ class ExecutePreprocessor(Preprocessor, NotebookClient):
         self.reset_execution_trackers()
         self._check_assign_resources(resources)
 
-        with self.setup_kernel():
+        kernel_kwargs: dict[str, t.Any] = {}
+        session_name = self.resources.get("metadata", {}).get("filename")
+        if session_name:
+            kernel_kwargs["env"] = {**os.environ, "JPY_SESSION_NAME": session_name}
+
+        with self.setup_kernel(**kernel_kwargs):
             assert self.kc
             info_msg = self.wait_for_reply(self.kc.kernel_info())
             assert info_msg

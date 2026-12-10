@@ -186,6 +186,7 @@ class Exporter(LoggingConfigurable):
         notebook_name = os.path.splitext(basename)[0]
         resources["metadata"]["name"] = notebook_name
         resources["metadata"]["path"] = path
+        resources["metadata"]["filename"] = os.path.abspath(filename)
 
         modified_date = datetime.datetime.fromtimestamp(os.path.getmtime(filename), tz=datetime.UTC)
         # datetime.strftime date format for ipython
