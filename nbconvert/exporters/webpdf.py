@@ -51,7 +51,7 @@ class WebPDFExporter(WebExporter):
 
         async def _pdf_postprocess(page):
             """Post-process the PDF output."""
-            pdf_params = {"print_background": True}
+            pdf_params: dict[str, bool | str] = {"print_background": True}
             if not self.paginate:
                 # Floating point precision errors cause the printed
                 # PDF from spilling over a new page by a pixel fraction.
