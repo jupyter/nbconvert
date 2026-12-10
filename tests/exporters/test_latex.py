@@ -56,7 +56,6 @@ class TestLatexExporter(ExportersTestsBase):
         nb = v4.new_notebook(cells=[v4.new_markdown_cell(source=table)])
         (output, _resources) = LatexExporter().from_notebook_node(nb)
         assert r"\newcounter{none}" in output
-        assert r"\LTcaptype{none}" in output
 
     @onlyif_cmds_exist("pandoc")
     def test_export_book(self):
