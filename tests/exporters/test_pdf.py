@@ -8,6 +8,7 @@ import shutil
 import textwrap
 from tempfile import TemporaryDirectory
 
+from jinja2 import DictLoader
 from nbformat import v4, write
 
 from nbconvert.exporters.pdf import PDFExporter
@@ -70,6 +71,27 @@ class TestPDF(ExportersTestsBase):
             )
             self.assertIsInstance(output, bytes)
             assert len(output) > 0
+
+    @onlyif_cmds_exist("xelatex")
+    def test_template_defining_none_counter(self):
+        """A template that defines the none counter itself still compiles."""
+        loader = DictLoader(
+            {
+                "none_counter": r"""
+            ((* extends 'index.tex.j2' *))
+
+            ((* block packages *))
+            ((( super() )))
+            \newcounter{none}
+            ((* endblock packages *))
+            """
+            }
+        )
+        exporter = self.exporter_class(  # type:ignore
+            latex_count=1, extra_loaders=[loader], template_file="none_counter"
+        )
+        (output, _resources) = exporter.from_notebook_node(v4.new_notebook())
+        assert len(output) > 0
 
     @onlyif_cmds_exist("xelatex", "pandoc")
     def test_texinputs(self):
