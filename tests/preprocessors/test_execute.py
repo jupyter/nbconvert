@@ -130,10 +130,9 @@ def test_no_session_name_without_filename(tmp_path, monkeypatch):
     assert executed.cells[0].outputs[0].text.strip() == "None"
 
 
-def test_session_name_respects_existing_env(tmp_path, monkeypatch):
-    """An explicit JPY_SESSION_NAME in the environment is not overwritten."""
-    custom = str(tmp_path / "custom.ipynb")
-    monkeypatch.setenv("JPY_SESSION_NAME", custom)
+def test_session_name_replaces_inherited_env(tmp_path, monkeypatch):
+    """A notebook executed from another kernel does not get that kernel's session name."""
+    monkeypatch.setenv("JPY_SESSION_NAME", str(tmp_path / "parent.ipynb"))
     nb_path = tmp_path / "other.ipynb"
     nb = nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell("print(__session__)")])
     nbformat.write(nb, nb_path)
@@ -141,4 +140,4 @@ def test_session_name_respects_existing_env(tmp_path, monkeypatch):
     exporter = NotebookExporter(preprocessors=[ExecutePreprocessor])
     output, _ = exporter.from_filename(str(nb_path))
     executed = nbformat.reads(output, as_version=4)
-    assert executed.cells[0].outputs[0].text.strip() == custom
+    assert executed.cells[0].outputs[0].text.strip() == os.path.abspath(str(nb_path))

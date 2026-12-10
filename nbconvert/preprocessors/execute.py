@@ -99,7 +99,7 @@ class ExecutePreprocessor(Preprocessor, NotebookClient):
 
         kernel_kwargs: dict[str, t.Any] = {}
         session_name = self.resources.get("metadata", {}).get("filename")
-        if session_name and "JPY_SESSION_NAME" not in os.environ:
+        if session_name:
             kernel_kwargs["env"] = {**os.environ, "JPY_SESSION_NAME": session_name}
 
         with self.setup_kernel(**kernel_kwargs):
