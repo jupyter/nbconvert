@@ -20,7 +20,7 @@ PLAYWRIGHT_INSTALLED = importlib_util.find_spec("playwright") is not None
 # Resolves when MathJax has typeset the page and each widget view that has a model is rendered.
 # The widget manager reports no end, so the script looks for the element it renders each view in.
 WAIT_FOR_RENDERERS = """
-async () => {
+async (failedUrls) => {
   const mathjax = window.MathJax;
   if (mathjax && mathjax.Hub && mathjax.Hub.Queue) {
     await new Promise((resolve) => mathjax.Hub.Queue(resolve));
@@ -42,6 +42,11 @@ async () => {
     return area !== null && area.classList.contains("widget-subarea") && area.childElementCount > 0;
   };
   const expected = views.filter((view) => parse(view).model_id in models);
+  // The template appends the widget manager script to <body>; without it no view renders.
+  const managers = [...document.querySelectorAll("body > script[src]")];
+  if (managers.some((script) => failedUrls.includes(script.src))) {
+    return;
+  }
   while (!expected.every(rendered)) {
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
@@ -151,13 +156,16 @@ class WebExporter(HTMLExporter):
 
             try:
                 page = await browser.new_page()
+                failed_urls = []
+                page.on("requestfailed", lambda request: failed_urls.append(request.url))
                 await page.emulate_media(media=self._media_type)
                 await page.wait_for_timeout(100)
                 await page.goto(f"file://{temp_file.name}", wait_until="networkidle")
                 if self.renderers_timeout > 0:
                     try:
                         await asyncio.wait_for(
-                            page.evaluate(WAIT_FOR_RENDERERS), self.renderers_timeout / 1000
+                            page.evaluate(WAIT_FOR_RENDERERS, failed_urls),
+                            self.renderers_timeout / 1000,
                         )
                     except TimeoutError:
                         self.log.warning(

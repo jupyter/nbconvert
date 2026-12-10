@@ -201,9 +201,9 @@ class TestWebHTMLExporter(ExportersTestsBase):
     @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
     @pytest.mark.network
     def test_export_stops_waiting_for_widgets_that_do_not_render(self):
-        missing_url = Path(self._get_files_path(), "missing_widget_manager.js").as_uri()
+        idle_url = Path(self._get_files_path(), "idle_widget_manager.js").as_uri()
         exporter = WebHTMLExporter(
-            allow_chromium_download=True, widget_renderer_url=missing_url, renderers_timeout=1000
+            allow_chromium_download=True, widget_renderer_url=idle_url, renderers_timeout=1000
         )
 
         with self.assertLogs(exporter.log, level="WARNING") as logs:
@@ -214,10 +214,19 @@ class TestWebHTMLExporter(ExportersTestsBase):
     @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
     @pytest.mark.network
     def test_export_does_not_wait_for_widgets_when_the_timeout_is_zero(self):
-        missing_url = Path(self._get_files_path(), "missing_widget_manager.js").as_uri()
+        idle_url = Path(self._get_files_path(), "idle_widget_manager.js").as_uri()
         exporter = WebHTMLExporter(
-            allow_chromium_download=True, widget_renderer_url=missing_url, renderers_timeout=0
+            allow_chromium_download=True, widget_renderer_url=idle_url, renderers_timeout=0
         )
+
+        with self.assertNoLogs(exporter.log, level="WARNING"):
+            exporter.from_notebook_node(widget_notebook())
+
+    @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
+    @pytest.mark.network
+    def test_export_does_not_wait_for_widgets_when_the_widget_manager_fails_to_load(self):
+        missing_url = Path(self._get_files_path(), "missing_widget_manager.js").as_uri()
+        exporter = WebHTMLExporter(allow_chromium_download=True, widget_renderer_url=missing_url)
 
         with self.assertNoLogs(exporter.log, level="WARNING"):
             exporter.from_notebook_node(widget_notebook())
