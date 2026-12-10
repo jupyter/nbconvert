@@ -137,6 +137,23 @@ class TestWebHTMLExporter(ExportersTestsBase):
 
     @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
     @pytest.mark.network
+    def test_export_keeps_shadow_root_content(self):
+        shadow = (
+            '<div id="host"></div>'
+            "<script>"
+            "document.getElementById('host').attachShadow({ mode: 'open' }).innerHTML = '<b>shadow</b>';"
+            "</script>"
+        )
+        exporter = WebHTMLExporter(allow_chromium_download=True)
+
+        html, _resources = exporter.from_notebook_node(html_notebook(shadow))
+
+        assert (
+            '<div id="host"><template shadowrootmode="open"><b>shadow</b></template></div>' in html
+        )
+
+    @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
+    @pytest.mark.network
     def test_export_removes_event_handler_attributes(self):
         image = """<img src="missing.png" alt="" onerror="this.after('handled')">"""
         exporter = WebHTMLExporter(allow_chromium_download=True)

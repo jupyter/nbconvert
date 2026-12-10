@@ -11,28 +11,39 @@ __all__ = ("WebHTMLExporter",)
 
 SAVE_PAGE = r"""
 () => {
+  // Bokeh and other libraries render into shadow roots, which page.content() does not save.
+  const roots = [document];
+  for (let i = 0; i < roots.length; i++) {
+    for (const element of roots[i].querySelectorAll("*")) {
+      if (element.shadowRoot) {
+        roots.push(element.shadowRoot);
+      }
+    }
+  }
+  const shadowRoots = roots.slice(1);
+  const all = (selector) => roots.flatMap((root) => [...root.querySelectorAll(selector)]);
   // page.content() saves attributes, but scripts set form values as properties.
-  for (const input of document.querySelectorAll("input")) {
+  for (const input of all("input")) {
     if (input.type === "checkbox" || input.type === "radio") {
       input.toggleAttribute("checked", input.checked);
     } else if (input.type !== "file" && input.type !== "password") {
       input.setAttribute("value", input.value);
     }
   }
-  for (const option of document.querySelectorAll("option")) {
+  for (const option of all("option")) {
     option.toggleAttribute("selected", option.selected);
   }
-  for (const textarea of document.querySelectorAll("textarea")) {
+  for (const textarea of all("textarea")) {
     textarea.textContent = textarea.value;
   }
   // Plotly adds its rules to the style sheet object and leaves the <style> element empty.
-  for (const style of document.querySelectorAll("style")) {
+  for (const style of all("style")) {
     if (style.textContent.trim() === "" && style.sheet && style.sheet.cssRules.length > 0) {
       style.textContent = [...style.sheet.cssRules].map((rule) => rule.cssText).join("\n");
     }
   }
   // page.content() saves a canvas without its drawing.
-  for (const canvas of document.querySelectorAll("canvas")) {
+  for (const canvas of all("canvas")) {
     if (canvas.width === 0 || canvas.height === 0) {
       continue;
     }
@@ -53,7 +64,7 @@ SAVE_PAGE = r"""
     canvas.replaceWith(image);
   }
   // Handlers such as onload and onerror would run again in a browser that opens the file.
-  for (const element of document.querySelectorAll("*")) {
+  for (const element of all("*")) {
     for (const name of element.getAttributeNames()) {
       if (name.startsWith("on") && name in element) {
         element.removeAttribute(name);
@@ -61,8 +72,17 @@ SAVE_PAGE = r"""
     }
   }
   // The scripts already ran; a browser that opens the file would run them again.
-  for (const script of document.querySelectorAll("script")) {
+  for (const script of all("script")) {
     script.remove();
+  }
+  // A declarative shadow root renders without scripts; getHTML() writes the nested ones.
+  for (const root of shadowRoots) {
+    if (root.host.getRootNode() === document) {
+      const template = document.createElement("template");
+      template.setAttribute("shadowrootmode", root.mode);
+      template.innerHTML = root.getHTML({ shadowRoots });
+      root.host.prepend(template);
+    }
   }
 }
 """
