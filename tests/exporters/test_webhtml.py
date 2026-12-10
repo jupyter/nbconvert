@@ -173,12 +173,25 @@ class TestWebHTMLExporter(ExportersTestsBase):
     @pytest.mark.network
     def test_export_stops_waiting_for_widgets_that_do_not_render(self):
         missing_url = Path(self._get_files_path(), "missing_widget_manager.js").as_uri()
-        exporter = WebHTMLExporter(allow_chromium_download=True, widget_renderer_url=missing_url)
+        exporter = WebHTMLExporter(
+            allow_chromium_download=True, widget_renderer_url=missing_url, renderers_timeout=1000
+        )
 
-        with patch("nbconvert.exporters.web_exporter.RENDER_WAIT_LIMIT", 1):
-            html, _resources = exporter.from_notebook_node(widget_notebook())
+        with self.assertLogs(exporter.log, level="WARNING") as logs:
+            exporter.from_notebook_node(widget_notebook())
 
-        assert "<html" in html
+        assert "did not finish within 1000 ms" in logs.output[0]
+
+    @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
+    @pytest.mark.network
+    def test_export_does_not_wait_for_widgets_when_the_timeout_is_zero(self):
+        missing_url = Path(self._get_files_path(), "missing_widget_manager.js").as_uri()
+        exporter = WebHTMLExporter(
+            allow_chromium_download=True, widget_renderer_url=missing_url, renderers_timeout=0
+        )
+
+        with self.assertNoLogs(exporter.log, level="WARNING"):
+            exporter.from_notebook_node(widget_notebook())
 
     @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
     def test_webhtml_without_chromium(self):

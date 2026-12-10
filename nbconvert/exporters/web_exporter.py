@@ -17,9 +17,6 @@ from .html import HTMLExporter
 
 PLAYWRIGHT_INSTALLED = importlib_util.find_spec("playwright") is not None
 
-# Longest wait for MathJax and the widget manager, in seconds.
-RENDER_WAIT_LIMIT = 10
-
 # Resolves when MathJax has typeset the page and each widget view that has a model is rendered.
 # The widget manager reports no end, so the script looks for the element it renders each view in.
 WAIT_FOR_RENDERERS = """
@@ -73,6 +70,15 @@ class WebExporter(HTMLExporter):
         Time to wait for the page to render before serializing the output, in milliseconds.
         Increase this value if your notebook has complex JavaScript output that needs
         more time to load.
+        """,
+    ).tag(config=True)
+
+    renderers_timeout = Int(
+        10000,
+        help="""
+        Longest time to wait for MathJax and the widgets to finish rendering, in milliseconds.
+        Set it to 0 to save the page without waiting, for example when the page cannot load
+        them without network access.
         """,
     ).tag(config=True)
 
@@ -148,13 +154,18 @@ class WebExporter(HTMLExporter):
                 await page.emulate_media(media=self._media_type)
                 await page.wait_for_timeout(100)
                 await page.goto(f"file://{temp_file.name}", wait_until="networkidle")
-                try:
-                    await asyncio.wait_for(page.evaluate(WAIT_FOR_RENDERERS), RENDER_WAIT_LIMIT)
-                except TimeoutError:
-                    self.log.warning(
-                        "MathJax or the widgets did not finish within %s s, so the page is saved as it is.",
-                        RENDER_WAIT_LIMIT,
-                    )
+                if self.renderers_timeout > 0:
+                    try:
+                        await asyncio.wait_for(
+                            page.evaluate(WAIT_FOR_RENDERERS), self.renderers_timeout / 1000
+                        )
+                    except TimeoutError:
+                        self.log.warning(
+                            "MathJax or the widgets did not finish within %s ms, so the page is "
+                            "saved as it is. Set %s.renderers_timeout to change the wait.",
+                            self.renderers_timeout,
+                            type(self).__name__,
+                        )
                 await page.wait_for_timeout(self.page_render_timeout)
 
                 if _postprocess:
