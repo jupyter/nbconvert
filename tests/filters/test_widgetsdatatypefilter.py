@@ -8,14 +8,18 @@ from nbconvert.filters.widgetsdatatypefilter import (
 
 
 def test_widget_metadata_without_state_falls_back_to_plain_text():
-    """Missing widget state should behave like unavailable widget state."""
+    """Google Colab saves the widget models without the "state" key (#1731)."""
     filter_ = WidgetsDataTypeFilter(
         notebook_metadata={
             "": {
                 "widgets": {
                     WIDGET_STATE_MIMETYPE: {
-                        "version_major": 2,
-                        "version_minor": 0,
+                        "colab-widget-model": {
+                            "model_module": "@jupyter-widgets/controls",
+                            "model_module_version": "1.5.0",
+                            "model_name": "HBoxModel",
+                            "state": {},
+                        }
                     }
                 }
             }
@@ -25,7 +29,7 @@ def test_widget_metadata_without_state_falls_back_to_plain_text():
 
     assert filter_(
         {
-            WIDGET_VIEW_MIMETYPE: {"model_id": "missing-widget-model"},
+            WIDGET_VIEW_MIMETYPE: {"model_id": "colab-widget-model"},
             "text/plain": "widget fallback",
         }
     ) == ["text/plain"]
