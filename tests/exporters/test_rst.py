@@ -4,6 +4,8 @@
 # Distributed under the terms of the Modified BSD License.
 
 import re
+import tempfile
+from pathlib import Path
 
 import nbformat
 from nbformat import v4
@@ -79,3 +81,46 @@ class TestRSTExporter(ExportersTestsBase):
         assert len(output) > 0
         assert "\n.. note::" in output
         assert ".. raw:: html" not in output  # rst should shadow html output
+
+    def _image_path(self, output_files_dir):
+        nb = v4.new_notebook()
+        cell = v4.new_code_cell("print('hello')")
+        cell.outputs = [
+            v4.new_output(
+                "display_data",
+                data={
+                    "image/png": (
+                        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk"
+                        "YAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+                    ),
+                    "text/plain": "<Figure>",
+                },
+                metadata={"image/png": {"width": 1, "height": 1}},
+            )
+        ]
+        nb.cells.append(cell)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            notebook = Path(tmp) / "image.ipynb"
+            nbformat.write(nb, notebook)
+            output, _resources = RSTExporter().from_filename(
+                notebook, resources={"output_files_dir": output_files_dir}
+            )
+
+        match = re.search(r"\.\. image:: (.+)", output)
+        assert match is not None
+        return match.group(1)
+
+    def test_image_paths_use_posix_separators(self):
+        """Image paths should use POSIX separators, not URL-encoded ones (GH-765)."""
+        image_path = self._image_path("image_files")
+        assert image_path.startswith("image_files/")
+        assert "%5C" not in image_path
+
+    def test_image_paths_keep_non_ascii_characters(self):
+        """Sphinx does not find an image whose path is URL-encoded."""
+        assert self._image_path("Übung_files").startswith("Übung_files/")
+
+    def test_image_paths_escape_spaces(self):
+        """Docutils removes unescaped spaces from an image path."""
+        assert self._image_path("my notebook_files").startswith("my\\ notebook_files/")
