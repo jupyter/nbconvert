@@ -46,22 +46,31 @@ class TestPDF(ExportersTestsBase):
             # all temporary file should be cleaned up
             assert {file_name} == set(os.listdir(td))
 
-    @onlyif_cmds_exist("xelatex", "pandoc")
-    def test_captionless_markdown_table(self):
+    @onlyif_cmds_exist("xelatex")
+    def test_captionless_pandoc_table(self):
         """
-        Captionless Markdown tables must PDF-build with modern pandoc/longtable.
+        Captionless pandoc tables must PDF-build with modern pandoc/longtable.
 
-        Pandoc sets \\LTcaptype to none; without \\newcounter{none} in the
-        template, xelatex fails with ``No counter 'none' defined``.
+        The cell holds what pandoc >= 3.8.2.1 writes for a Markdown table, so the
+        test does not depend on the installed pandoc. Without \\newcounter{none}
+        in the template, xelatex fails with ``No counter 'none' defined``.
         """
         table = textwrap.dedent(
-            """\
-            | Name | Value |
-            | --- | --- |
-            | a | 1 |
+            r"""
+            {\def\LTcaptype{none} % do not increment counter
+            \begin{longtable}[]{@{}ll@{}}
+            \toprule\noalign{}
+            Name & Value \\
+            \midrule\noalign{}
+            \endhead
+            \bottomrule\noalign{}
+            \endlastfoot
+            a & 1 \\
+            \end{longtable}
+            }
             """
         )
-        nb = v4.new_notebook(cells=[v4.new_markdown_cell(source=table)])
+        nb = v4.new_notebook(cells=[v4.new_raw_cell(source=table)])
         with TemporaryDirectory() as td:
             nbfile = os.path.join(td, "captionless_table.ipynb")
             with open(nbfile, "w", encoding="utf-8") as f:
