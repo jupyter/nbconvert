@@ -18,12 +18,10 @@ classifiers = [
     "Programming Language :: Python :: 3",
 ]
 urls = {Homepage = "https://jupyter.org"}
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 dependencies = [
     "beautifulsoup4",
-    "bleach[css]!=5.0.0",
     "defusedxml",
-    "importlib_metadata>=3.6;python_version<\"3.10\"",
     "jinja2>=3.0",
     "jupyter_core>=4.7",
     "jupyterlab_pygments",
@@ -35,6 +33,7 @@ dependencies = [
     "pandocfilters>=1.4.1",
     "pygments>=2.4.1",
     "traitlets>=5.1",
+    "turbohtml>=1.16.1",
 ]
 dynamic = ["version"]
 
@@ -46,6 +45,7 @@ latex = "nbconvert.exporters:LatexExporter"
 pdf = "nbconvert.exporters:PDFExporter"
 qtpdf = "nbconvert.exporters:QtPDFExporter"
 qtpng = "nbconvert.exporters:QtPNGExporter"
+webhtml = "nbconvert.exporters:WebHTMLExporter"
 webpdf = "nbconvert.exporters:WebPDFExporter"
 markdown = "nbconvert.exporters:MarkdownExporter"
 python = "nbconvert.exporters:PythonExporter"
@@ -57,6 +57,7 @@ script = "nbconvert.exporters:ScriptExporter"
 [project.optional-dependencies]
 qtpng = ["pyqtwebengine>=5.15"]
 qtpdf = ["nbconvert[qtpng]"]
+webhtml = ["playwright"]
 webpdf = ["playwright"]
 test = [
     "pytest>=7",
@@ -75,7 +76,7 @@ docs = [
     "sphinxcontrib_spelling",
     "intersphinx_registry",
 ]
-all = ["nbconvert[qtpdf,webpdf,test,serve,docs]"]
+all = ["nbconvert[qtpdf,webhtml,webpdf,test,serve,docs]"]
 
 [project.scripts]
 jupyter-nbconvert = "nbconvert.nbconvertapp:main"
@@ -178,7 +179,7 @@ source = ["nbconvert"]
 
 [tool.mypy]
 files = "nbconvert"
-python_version = "3.9"
+python_version = "3.11"
 strict = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 disable_error_code = ["no-untyped-def", "no-untyped-call"]
