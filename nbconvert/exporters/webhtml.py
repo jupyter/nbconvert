@@ -42,6 +42,14 @@ SAVE_PAGE = r"""
       style.textContent = [...style.sheet.cssRules].map((rule) => rule.cssText).join("\n");
     }
   }
+  // Plotly sizes its SVG to this page; without a viewBox a narrower window cuts it off.
+  for (const svg of all("svg:not(svg svg)")) {
+    const width = Number(svg.getAttribute("width"));
+    const height = Number(svg.getAttribute("height"));
+    if (!svg.hasAttribute("viewBox") && width > 0 && height > 0) {
+      svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    }
+  }
   // page.content() saves a canvas without its drawing.
   for (const canvas of all("canvas")) {
     if (canvas.width === 0 || canvas.height === 0) {

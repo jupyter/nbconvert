@@ -121,6 +121,18 @@ class TestWebHTMLExporter(ExportersTestsBase):
 
     @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
     @pytest.mark.network
+    def test_export_lets_svg_drawings_scale_down(self):
+        drawing = (
+            '<svg id="chart" width="1150" height="525"><rect width="1150" height="525"/></svg>'
+        )
+        exporter = WebHTMLExporter(allow_chromium_download=True)
+
+        html, _resources = exporter.from_notebook_node(html_notebook(drawing))
+
+        assert 'viewBox="0 0 1150 525"' in html
+
+    @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
+    @pytest.mark.network
     def test_export_saves_canvas_drawings_as_images(self):
         drawing = (
             '<canvas id="drawing" width="20" height="10"></canvas>'
