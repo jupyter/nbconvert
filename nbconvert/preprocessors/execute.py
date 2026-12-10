@@ -100,11 +100,6 @@ class ExecutePreprocessor(Preprocessor, NotebookClient):
             metadata = self.resources.get("metadata")
             if isinstance(metadata, dict):
                 session_name = metadata.get("filename")
-                if not session_name:
-                    name = metadata.get("name")
-                    path = metadata.get("path")
-                    if name and path:
-                        session_name = os.path.abspath(os.path.join(path, name))
                 if session_name:
                     env = os.environ.copy()
                     env["JPY_SESSION_NAME"] = session_name

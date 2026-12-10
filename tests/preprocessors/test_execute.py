@@ -119,6 +119,17 @@ def test_session_name_from_filename(tmp_path, monkeypatch):
     assert executed.cells[0].outputs[0].text.strip() == os.path.abspath(str(nb_path))
 
 
+def test_no_session_name_without_filename(tmp_path, monkeypatch):
+    """The notebook name in resources has no extension, so it does not give the notebook path."""
+    monkeypatch.delenv("JPY_SESSION_NAME", raising=False)
+    nb = nbformat.v4.new_notebook(
+        cells=[nbformat.v4.new_code_cell('print(globals().get("__session__"))')]
+    )
+    resources = {"metadata": {"path": str(tmp_path), "name": "session_check"}}
+    executed, _ = ExecutePreprocessor().preprocess(nb, resources)
+    assert executed.cells[0].outputs[0].text.strip() == "None"
+
+
 def test_session_name_respects_existing_env(tmp_path, monkeypatch):
     """An explicit JPY_SESSION_NAME in the environment is not overwritten."""
     custom = str(tmp_path / "custom.ipynb")
