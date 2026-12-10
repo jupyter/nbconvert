@@ -6,6 +6,7 @@ and updates outputs"""
 
 from __future__ import annotations
 
+import os
 import typing as t
 from warnings import warn
 
@@ -94,7 +95,22 @@ class ExecutePreprocessor(Preprocessor, NotebookClient):
         self.reset_execution_trackers()
         self._check_assign_resources(resources)
 
-        with self.setup_kernel():
+        kernel_kwargs: dict[str, t.Any] = {}
+        if "JPY_SESSION_NAME" not in os.environ and isinstance(self.resources, dict):
+            metadata = self.resources.get("metadata")
+            if isinstance(metadata, dict):
+                session_name = metadata.get("filename")
+                if not session_name:
+                    name = metadata.get("name")
+                    path = metadata.get("path")
+                    if name and path:
+                        session_name = os.path.abspath(os.path.join(path, name))
+                if session_name:
+                    env = os.environ.copy()
+                    env["JPY_SESSION_NAME"] = session_name
+                    kernel_kwargs["env"] = env
+
+        with self.setup_kernel(**kernel_kwargs):
             assert self.kc
             info_msg = self.wait_for_reply(self.kc.kernel_info())
             assert info_msg
