@@ -6,12 +6,13 @@
 import asyncio
 import builtins
 import re
+import sys
 from unittest.mock import AsyncMock, patch
 
 import pytest
 
 from nbconvert.exporters.exporter import Exporter
-from nbconvert.exporters.web_exporter import WebExporter
+from nbconvert.exporters.web_exporter import _run_coroutine, WebExporter
 from nbconvert.exporters.webpdf import PLAYWRIGHT_INSTALLED, WebPDFExporter
 
 from .base import ExportersTestsBase
@@ -21,6 +22,22 @@ real_import = builtins.__import__
 
 class FakeBrowser:
     executable_path: str = ""
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="NbConvertApp sets this policy only on Windows")
+# Python 3.14 deprecates event loop policies.
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_run_coroutine_starts_subprocess_under_selector_policy():
+    async def start_subprocess():
+        process = await asyncio.create_subprocess_exec(sys.executable, "-c", "pass")
+        return await process.wait()
+
+    policy = asyncio.get_event_loop_policy()
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())  # type:ignore[attr-defined]
+    try:
+        assert _run_coroutine(start_subprocess()) == 0
+    finally:
+        asyncio.set_event_loop_policy(policy)
 
 
 def monkey_import_notfound(name, globals_ctx=None, locals_ctx=None, fromlist=(), level=0):

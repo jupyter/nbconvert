@@ -16,6 +16,7 @@ from traitlets import Bool, Int, List, Unicode
 from .html import HTMLExporter
 
 PLAYWRIGHT_INSTALLED = importlib_util.find_spec("playwright") is not None
+IS_WINDOWS = os.name == "nt"
 
 # Resolves when MathJax has typeset the page and each widget view that has a model is rendered.
 # The widget manager reports no end, so the script looks for the element it renders each view in.
@@ -52,6 +53,17 @@ async (failedUrls) => {
   }
 }
 """
+
+
+def _run_coroutine(coro):
+    """Run a coroutine on an event loop compatible with Playwright."""
+    if IS_WINDOWS and hasattr(asyncio, "ProactorEventLoop"):
+        loop = asyncio.ProactorEventLoop()
+        try:
+            return loop.run_until_complete(coro)
+        finally:
+            loop.close()
+    return asyncio.run(coro)
 
 
 class WebExporter(HTMLExporter):
@@ -200,7 +212,7 @@ class WebExporter(HTMLExporter):
                 temp_file.write(html)
         try:
             with concurrent.futures.ThreadPoolExecutor() as pool:
-                html_data = pool.submit(asyncio.run, main(temp_file)).result()
+                html_data = pool.submit(_run_coroutine, main(temp_file)).result()
         finally:
             # Ensure the file is deleted even if playwright raises an exception
             os.unlink(temp_file.name)
