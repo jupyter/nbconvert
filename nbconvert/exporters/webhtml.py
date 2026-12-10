@@ -31,6 +31,27 @@ SAVE_PAGE = r"""
       style.textContent = [...style.sheet.cssRules].map((rule) => rule.cssText).join("\n");
     }
   }
+  // page.content() saves a canvas without its drawing.
+  for (const canvas of document.querySelectorAll("canvas")) {
+    if (canvas.width === 0 || canvas.height === 0) {
+      continue;
+    }
+    let source;
+    try {
+      source = canvas.toDataURL();
+    } catch {
+      // toDataURL() throws for a canvas that drew an image from another origin.
+      continue;
+    }
+    const image = document.createElement("img");
+    for (const name of canvas.getAttributeNames()) {
+      image.setAttribute(name, canvas.getAttribute(name));
+    }
+    image.src = source;
+    image.width = canvas.width;
+    image.height = canvas.height;
+    canvas.replaceWith(image);
+  }
   // The scripts already ran; a browser that opens the file would run them again.
   for (const script of document.querySelectorAll("script")) {
     script.remove();

@@ -4,6 +4,7 @@
 # Distributed under the terms of the Modified BSD License.
 
 import builtins
+import re
 from pathlib import Path
 from unittest.mock import patch
 
@@ -117,6 +118,22 @@ class TestWebHTMLExporter(ExportersTestsBase):
         html, _resources = exporter.from_notebook_node(html_notebook(styled))
 
         assert '<style id="inserted">.chart { position: absolute; }</style>' in html
+
+    @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
+    @pytest.mark.network
+    def test_export_saves_canvas_drawings_as_images(self):
+        drawing = (
+            '<canvas id="drawing" width="20" height="10"></canvas>'
+            "<script>"
+            "document.getElementById('drawing').getContext('2d').fillRect(0, 0, 20, 10);"
+            "</script>"
+        )
+        exporter = WebHTMLExporter(allow_chromium_download=True)
+
+        html, _resources = exporter.from_notebook_node(html_notebook(drawing))
+
+        assert "<canvas" not in html
+        assert re.search(r'<img [^>]*src="data:image/png;base64,', html)
 
     @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
     @pytest.mark.network
