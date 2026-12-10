@@ -5,6 +5,7 @@
 
 import asyncio
 import builtins
+import re
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -62,6 +63,7 @@ class TestWebPDFExporter(ExportersTestsBase):
             allow_chromium_download=True, paginate=False
         ).from_filename(self._get_notebook())
         assert output.startswith(b"%PDF-")
+        assert re.findall(rb"/Count (\d+)", output) == [b"1"]
 
     def test_export_without_pagination_passes_size_in_pixels(self):
         """Playwright before 1.64 rejects a page size given as a number."""

@@ -53,11 +53,13 @@ class WebPDFExporter(WebExporter):
             """Post-process the PDF output."""
             pdf_params: dict[str, bool | str] = {"print_background": True}
             if not self.paginate:
+                # The template's @page margin would push the end of the page onto a second page.
+                await page.add_style_tag(content="@page { margin: 0 }")
                 # Floating point precision errors cause the printed
                 # PDF from spilling over a new page by a pixel fraction.
                 dimensions = await page.evaluate(
                     """() => {
-                    const rect = document.body.getBoundingClientRect();
+                    const rect = document.documentElement.getBoundingClientRect();
                     return {
                     width: Math.ceil(rect.width) + 1,
                     height: Math.ceil(rect.height) + 1,
