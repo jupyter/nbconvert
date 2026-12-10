@@ -79,7 +79,9 @@ class ExecutePreprocessor(Preprocessor, NotebookClient):
         resources : dictionary (optional)
             Additional resources used in the conversion process. For example,
             passing ``{'metadata': {'path': run_path}}`` sets the
-            execution path to ``run_path``.
+            execution path to ``run_path``. Adding ``'filename': nb_path``
+            to ``'metadata'`` sets ``__session__`` to ``nb_path`` in IPython
+            kernels.
         km: KernelManager (optional)
             Optional kernel manager. If none is provided, a kernel manager will
             be created.
