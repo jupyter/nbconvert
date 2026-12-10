@@ -5,7 +5,11 @@
 
 import os
 import shutil
+import textwrap
 from tempfile import TemporaryDirectory
+
+from jinja2 import DictLoader
+from nbformat import v4, write
 
 from nbconvert.exporters.pdf import PDFExporter
 from nbconvert.utils import _contextlib_chdir
@@ -41,6 +45,62 @@ class TestPDF(ExportersTestsBase):
             assert len(output) > 0
             # all temporary file should be cleaned up
             assert {file_name} == set(os.listdir(td))
+
+    @onlyif_cmds_exist("xelatex")
+    def test_captionless_pandoc_table(self):
+        """
+        Captionless pandoc tables must PDF-build with modern pandoc/longtable.
+
+        The cell holds what pandoc >= 3.8.2.1 writes for a Markdown table, so the
+        test does not depend on the installed pandoc. Without \\newcounter{none}
+        in the template, xelatex fails with ``No counter 'none' defined``.
+        """
+        table = textwrap.dedent(
+            r"""
+            {\def\LTcaptype{none} % do not increment counter
+            \begin{longtable}[]{@{}ll@{}}
+            \toprule\noalign{}
+            Name & Value \\
+            \midrule\noalign{}
+            \endhead
+            \bottomrule\noalign{}
+            \endlastfoot
+            a & 1 \\
+            \end{longtable}
+            }
+            """
+        )
+        nb = v4.new_notebook(cells=[v4.new_raw_cell(source=table)])
+        with TemporaryDirectory() as td:
+            nbfile = os.path.join(td, "captionless_table.ipynb")
+            with open(nbfile, "w", encoding="utf-8") as f:
+                write(nb, f, 4)
+            (output, _resources) = self.exporter_class(latex_count=1).from_filename(  # type:ignore
+                nbfile
+            )
+            self.assertIsInstance(output, bytes)
+            assert len(output) > 0
+
+    @onlyif_cmds_exist("xelatex")
+    def test_template_defining_none_counter(self):
+        """A template that defines the none counter itself still compiles."""
+        loader = DictLoader(
+            {
+                "none_counter": r"""
+            ((* extends 'index.tex.j2' *))
+
+            ((* block packages *))
+            ((( super() )))
+            \newcounter{none}
+            ((* endblock packages *))
+            """
+            }
+        )
+        exporter = self.exporter_class(  # type:ignore
+            latex_count=1, extra_loaders=[loader], template_file="none_counter"
+        )
+        (output, _resources) = exporter.from_notebook_node(v4.new_notebook())
+        assert len(output) > 0
 
     @onlyif_cmds_exist("xelatex", "pandoc")
     def test_texinputs(self):
