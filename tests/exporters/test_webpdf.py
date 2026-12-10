@@ -3,8 +3,10 @@
 # Copyright (c) IPython Development Team.
 # Distributed under the terms of the Modified BSD License.
 
+import asyncio
 import builtins
-from unittest.mock import Mock, patch
+import sys
+from unittest.mock import patch
 
 import pytest
 
@@ -21,31 +23,20 @@ class FakeBrowser:
     executable_path: str = ""
 
 
-def test_run_coroutine_uses_asyncio_run_off_windows():
-    coro = object()
-    with (
-        patch("nbconvert.exporters.web_exporter.IS_WINDOWS", False),
-        patch("nbconvert.exporters.web_exporter.asyncio.run", return_value="done") as run,
-    ):
-        assert _run_coroutine(coro) == "done"
-        run.assert_called_once_with(coro)
+@pytest.mark.skipif(sys.platform != "win32", reason="NbConvertApp sets this policy only on Windows")
+# Python 3.14 deprecates event loop policies.
+@pytest.mark.filterwarnings("ignore::DeprecationWarning")
+def test_run_coroutine_starts_subprocess_under_selector_policy():
+    async def start_subprocess():
+        process = await asyncio.create_subprocess_exec(sys.executable, "-c", "pass")
+        return await process.wait()
 
-
-def test_run_coroutine_uses_proactor_loop_on_windows():
-    coro = object()
-    loop = Mock()
-    loop.run_until_complete.return_value = "done"
-    with (
-        patch("nbconvert.exporters.web_exporter.IS_WINDOWS", True),
-        patch(
-            "nbconvert.exporters.web_exporter.asyncio.ProactorEventLoop",
-            return_value=loop,
-            create=True,
-        ),
-    ):
-        assert _run_coroutine(coro) == "done"
-        loop.run_until_complete.assert_called_once_with(coro)
-        loop.close.assert_called_once_with()
+    policy = asyncio.get_event_loop_policy()
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())  # type:ignore[attr-defined]
+    try:
+        assert _run_coroutine(start_subprocess()) == 0
+    finally:
+        asyncio.set_event_loop_policy(policy)
 
 
 def monkey_import_notfound(name, globals_ctx=None, locals_ctx=None, fromlist=(), level=0):
