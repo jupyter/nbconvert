@@ -5,13 +5,14 @@
 
 import asyncio
 import builtins
+import re
 import sys
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
 from nbconvert.exporters.exporter import Exporter
-from nbconvert.exporters.web_exporter import _run_coroutine
+from nbconvert.exporters.web_exporter import WebExporter, _run_coroutine
 from nbconvert.exporters.webpdf import PLAYWRIGHT_INSTALLED, WebPDFExporter
 
 from .base import ExportersTestsBase
@@ -70,6 +71,30 @@ class TestWebPDFExporter(ExportersTestsBase):
             self._get_notebook()
         )
         assert output.startswith(b"%PDF")
+
+    @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
+    @pytest.mark.network
+    def test_export_without_pagination(self):
+        """Export a notebook as a PDF with a custom page size."""
+        output, _resources = WebPDFExporter(
+            allow_chromium_download=True, paginate=False
+        ).from_filename(self._get_notebook())
+        assert output.startswith(b"%PDF-")
+        assert re.findall(rb"/Count (\d+)", output) == [b"1"]
+
+    def test_export_without_pagination_passes_size_in_pixels(self):
+        """Playwright before 1.64 rejects a page size given as a number."""
+        page = AsyncMock()
+        page.evaluate.return_value = {"width": 800, "height": 30000}
+        page.pdf.return_value = b"%PDF"
+
+        def run_playwright(html, _postprocess):
+            return asyncio.run(_postprocess(page))
+
+        with patch.object(WebExporter, "run_playwright", side_effect=run_playwright):
+            WebPDFExporter(paginate=False).from_filename(self._get_notebook())
+
+        page.pdf.assert_awaited_once_with(print_background=True, width="800px", height="19200px")
 
     @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
     def test_webpdf_without_chromium(self):

@@ -51,13 +51,15 @@ class WebPDFExporter(WebExporter):
 
         async def _pdf_postprocess(page):
             """Post-process the PDF output."""
-            pdf_params = {"print_background": True}
+            pdf_params: dict[str, bool | str] = {"print_background": True}
             if not self.paginate:
+                # The template's @page margin would push the end of the page onto a second page.
+                await page.add_style_tag(content="@page { margin: 0 }")
                 # Floating point precision errors cause the printed
                 # PDF from spilling over a new page by a pixel fraction.
                 dimensions = await page.evaluate(
                     """() => {
-                    const rect = document.body.getBoundingClientRect();
+                    const rect = document.documentElement.getBoundingClientRect();
                     return {
                     width: Math.ceil(rect.width) + 1,
                     height: Math.ceil(rect.height) + 1,
@@ -66,11 +68,11 @@ class WebPDFExporter(WebExporter):
                 )
                 width = dimensions["width"]
                 height = dimensions["height"]
-                # 200 inches is the maximum size for Adobe Acrobat Reader.
+                # 200 inches is the maximum size for Adobe Acrobat Reader; an inch is 96 CSS pixels.
                 pdf_params.update(
                     {
-                        "width": min(width, 200 * 72),
-                        "height": min(height, 200 * 72),
+                        "width": f"{min(width, 200 * 96)}px",
+                        "height": f"{min(height, 200 * 96)}px",
                     }
                 )
             return await page.pdf(**pdf_params)
