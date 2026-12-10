@@ -105,6 +105,21 @@ class TestWebHTMLExporter(ExportersTestsBase):
 
     @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
     @pytest.mark.network
+    def test_export_keeps_style_rules_that_scripts_insert(self):
+        styled = (
+            '<style id="inserted"></style>'
+            "<script>"
+            "document.getElementById('inserted').sheet.insertRule('.chart { position: absolute; }');"
+            "</script>"
+        )
+        exporter = WebHTMLExporter(allow_chromium_download=True)
+
+        html, _resources = exporter.from_notebook_node(html_notebook(styled))
+
+        assert '<style id="inserted">.chart { position: absolute; }</style>' in html
+
+    @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
+    @pytest.mark.network
     def test_export_waits_for_mathjax(self):
         mathjax_url = Path(self._get_files_path(), "delayed_mathjax.js").as_uri()
         exporter = WebHTMLExporter(allow_chromium_download=True, mathjax_url=mathjax_url)

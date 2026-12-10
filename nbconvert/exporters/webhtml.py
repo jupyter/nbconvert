@@ -25,6 +25,12 @@ SAVE_PAGE = r"""
   for (const textarea of document.querySelectorAll("textarea")) {
     textarea.textContent = textarea.value;
   }
+  // Plotly adds its rules to the style sheet object and leaves the <style> element empty.
+  for (const style of document.querySelectorAll("style")) {
+    if (style.textContent.trim() === "" && style.sheet && style.sheet.cssRules.length > 0) {
+      style.textContent = [...style.sheet.cssRules].map((rule) => rule.cssText).join("\n");
+    }
+  }
   // The scripts already ran; a browser that opens the file would run them again.
   for (const script of document.querySelectorAll("script")) {
     script.remove();
