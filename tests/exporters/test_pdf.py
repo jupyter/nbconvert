@@ -122,3 +122,24 @@ class TestPDF(ExportersTestsBase):
             _ = ex2.from_filename(nb2)
             assert ex1.texinputs == os.path.abspath(".")
             assert ex2.texinputs == os.path.abspath("./folder")
+
+
+def test_failed_latex_run_logs_command_name_on_windows(monkeypatch, caplog):
+    """On Windows the command is passed to Popen as a string; the log must still name the program."""
+    monkeypatch.setattr("nbconvert.exporters.pdf.sys.platform", "win32")
+    monkeypatch.setattr("nbconvert.exporters.pdf.shutil.which", lambda name: name)
+
+    class FailingPopen:
+        returncode = 1
+
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def communicate(self):
+            return b"! LaTeX Error", None
+
+    monkeypatch.setattr("nbconvert.exporters.pdf.subprocess.Popen", FailingPopen)
+    exporter = PDFExporter(latex_command=["xelatex", "{filename}"])
+    with caplog.at_level("CRITICAL"):
+        assert exporter.run_latex("notebook.tex", raise_on_failure=False) is False
+    assert "xelatex failed" in caplog.text
