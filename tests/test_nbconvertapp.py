@@ -329,6 +329,36 @@ class TestNbConvertApp(TestsBase):
             assert not os.path.isfile("empty.nbconvert.ipynb")
             assert not os.path.isfile("empty.html")
 
+    def test_inplace_respects_explicit_exporter(self):
+        """
+        Verify that --inplace does not force --to=notebook when an
+        exporter was explicitly chosen (jupyter/nbconvert#257).
+        Both flag orders are checked, since traitlets applies flags
+        in the order they appear on the command line.
+        """
+        with self.create_temp_cwd():
+            self.copy_files_to(["../fake_exporters.py"], "tests")
+            self.create_empty_notebook("empty.ipynb")
+            self.nbconvert(
+                "empty.ipynb --inplace --to tests.fake_exporters.MyNotebookExporter --log-level 0"
+            )
+            assert os.path.isfile("empty.ipynb")
+            assert not os.path.isfile("empty.nbconvert.ipynb")
+            assert not os.path.isfile("empty.html")
+            with open("empty.ipynb", encoding="utf-8") as f:
+                nb = nbformat.read(f, as_version=4)
+            assert nb.metadata["custom_exporter"]
+
+            self.create_empty_notebook("empty2.ipynb")
+            self.nbconvert(
+                "empty2.ipynb --to tests.fake_exporters.MyNotebookExporter --inplace --log-level 0"
+            )
+            assert os.path.isfile("empty2.ipynb")
+            assert not os.path.isfile("empty2.nbconvert.ipynb")
+            with open("empty2.ipynb", encoding="utf-8") as f:
+                nb = nbformat.read(f, as_version=4)
+            assert nb.metadata["custom_exporter"]
+
     def test_no_prompt(self):
         """
         Verify that the html has no prompts when given --no-prompt.
