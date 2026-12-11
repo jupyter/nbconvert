@@ -273,6 +273,38 @@ class TestExporter(ExportersTestsBase):
             assert exporter.template_name == template
             assert os.path.join(td, template) in exporter.template_paths
 
+    def test_template_conf_json_read_as_utf8(self):
+        with TemporaryDirectory() as td:
+            template = "mytemplate"
+            template_dir = os.path.join(td, template)
+            os.mkdir(template_dir)
+            with open(os.path.join(template_dir, "index.py.j2"), "w", encoding="utf-8") as f:
+                f.write("utf8!")
+            # U+0141 is the bytes C5 81 in UTF-8; 0x81 is undefined in cp1252
+            with open(os.path.join(template_dir, "conf.json"), "w", encoding="utf-8") as f:
+                json.dump({"description": "Łódź"}, f, ensure_ascii=False)
+            config = Config()
+            config.TemplateExporter.template_name = template
+            config.TemplateExporter.extra_template_basedirs = [td]
+            exporter = self._make_exporter(config=config)
+            assert exporter._get_conf()["description"] == "Łódź"
+
+    def test_template_conf_json_read_as_utf8_from_prefix_root(self):
+        with TemporaryDirectory() as td:
+            template = "mytemplate"
+            template_dir = os.path.join(td, "nbconvert", "templates", template)
+            os.makedirs(template_dir)
+            with open(os.path.join(template_dir, "index.py.j2"), "w", encoding="utf-8") as f:
+                f.write("utf8!")
+            # U+0141 is the bytes C5 81 in UTF-8; 0x81 is undefined in cp1252
+            with open(os.path.join(template_dir, "conf.json"), "w", encoding="utf-8") as f:
+                json.dump({"description": "Łódź"}, f, ensure_ascii=False)
+            config = Config()
+            config.TemplateExporter.template_name = template
+            with patch.object(TemplateExporter, "get_prefix_root_dirs", return_value=[td]):
+                exporter = self._make_exporter(config=config)
+                assert exporter._get_conf()["description"] == "Łódź"
+
     def test_local_template_dir(self):
         with TemporaryDirectory() as td, _contextlib_chdir.chdir(td):  # noqa
             with patch("os.getcwd", return_value=os.path.abspath(td)):

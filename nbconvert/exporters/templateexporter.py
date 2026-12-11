@@ -564,7 +564,7 @@ class TemplateExporter(Exporter):
                 pass
             else:
                 if conf_path_exists:
-                    with conf_path.open() as f:
+                    with conf_path.open(encoding="utf-8") as f:
                         conf = recursive_update(conf, json.load(f))
         return conf
 
@@ -635,7 +635,7 @@ class TemplateExporter(Exporter):
                     found_at_least_one = True
                 conf_file = os.path.join(template_dir, "conf.json")
                 if os.path.exists(conf_file):
-                    with open(conf_file) as f:
+                    with open(conf_file, encoding="utf-8") as f:
                         conf = recursive_update(json.load(f), conf)
             for root_dir in root_dirs:
                 template_dir = os.path.join(root_dir, "nbconvert", "templates", base_template)
@@ -643,7 +643,7 @@ class TemplateExporter(Exporter):
                     found_at_least_one = True
                 conf_file = os.path.join(template_dir, "conf.json")
                 if os.path.exists(conf_file):
-                    with open(conf_file) as f:
+                    with open(conf_file, encoding="utf-8") as f:
                         conf = recursive_update(json.load(f), conf)
             if not found_at_least_one:
                 # Check for backwards compatibility template names
