@@ -8,14 +8,21 @@
 {%- endblock output_prompt %}
 
 {% block input %}
-```
+{%- set code_fence = namespace(length=3) %}
+{%- for line in cell.source.splitlines() %}
+    {%- set candidate = line.strip(' \t') %}
+    {%- if candidate|length >= code_fence.length and not candidate.strip('`') %}
+        {%- set code_fence.length = candidate|length + 1 %}
+    {%- endif %}
+{%- endfor %}
+{{ '`' * code_fence.length }}
 {%- if 'magics_language' in cell.metadata  -%}
     {{ cell.metadata.magics_language}}
 {%- elif 'name' in nb.metadata.get('language_info', {}) -%}
     {{ nb.metadata.language_info.name }}
 {%- endif %}
 {{ cell.source}}
-```
+{{ '`' * code_fence.length }}
 {% endblock input %}
 
 {% block error %}
