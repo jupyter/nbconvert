@@ -2,6 +2,64 @@
 
 <!-- <START NEW CHANGELOG ENTRY> -->
 
+## 7.18.0
+
+([Full Changelog](https://github.com/jupyter/nbconvert/compare/v7.17.2...77206a5c7dab0b57e28d5ab7b374fdd809bf832b))
+
+### Enhancements made
+
+- Set JPY_SESSION_NAME when executing notebooks from a file [#2361](https://github.com/jupyter/nbconvert/pull/2361) ([@dineshjingar2001](https://github.com/dineshjingar2001), [@krassowski](https://github.com/krassowski))
+- Replace archived `bleach` with `turbohtml` [#2320](https://github.com/jupyter/nbconvert/pull/2320) ([@gaborbernat](https://github.com/gaborbernat), [@Carreau](https://github.com/Carreau), [@krassowski](https://github.com/krassowski))
+- Add WebHTML Exporter [#2246](https://github.com/jupyter/nbconvert/pull/2246) ([@timkpaine](https://github.com/timkpaine), [@krassowski](https://github.com/krassowski))
+
+### Bugs fixed
+
+- Fix HTML injection through image width and height metadata [#2344](https://github.com/jupyter/nbconvert/pull/2344) ([@Nayana-Naik73](https://github.com/Nayana-Naik73), [@krassowski](https://github.com/krassowski))
+- Escape mermaid source in lab template and markdown renderer [#2341](https://github.com/jupyter/nbconvert/pull/2341) ([@Nayana-Naik73](https://github.com/Nayana-Naik73), [@krassowski](https://github.com/krassowski))
+- Fix RST image paths on Windows [#2339](https://github.com/jupyter/nbconvert/pull/2339) ([@PrathaMesh3056](https://github.com/PrathaMesh3056), [@krassowski](https://github.com/krassowski))
+- Fix HTML injection through slideshow data keys in reveal slides [#2338](https://github.com/jupyter/nbconvert/pull/2338) ([@Nayana-Naik73](https://github.com/Nayana-Naik73), [@krassowski](https://github.com/krassowski), [@metsw24-max](https://github.com/metsw24-max))
+- Fix WebPDF page dimensions with pagination disabled [#2335](https://github.com/jupyter/nbconvert/pull/2335) ([@behalnihal](https://github.com/behalnihal), [@krassowski](https://github.com/krassowski))
+- Define LaTeX counter none for pandoc captionless tables. [#2317](https://github.com/jupyter/nbconvert/pull/2317) ([@matthew-brett](https://github.com/matthew-brett), [@cgobat](https://github.com/cgobat), [@krassowski](https://github.com/krassowski))
+- Fix WebPDF Playwright event loop on Windows [#2304](https://github.com/jupyter/nbconvert/pull/2304) ([@aryansk](https://github.com/aryansk), [@krassowski](https://github.com/krassowski))
+- Fix `KeyError: 'state'` in HTML export of Google Colab notebooks [#2288](https://github.com/jupyter/nbconvert/pull/2288) ([@hpy1968](https://github.com/hpy1968), [@krassowski](https://github.com/krassowski))
+
+### Maintenance and upkeep improvements
+
+- Fix failing CI (lint job) [#2358](https://github.com/jupyter/nbconvert/pull/2358) ([@krassowski](https://github.com/krassowski), [@jasongrout](https://github.com/jasongrout))
+- Drop Python 3.9 and 3.10, skip QtPDF test on Windows [#2345](https://github.com/jupyter/nbconvert/pull/2345) ([@krassowski](https://github.com/krassowski), [@Carreau](https://github.com/Carreau))
+
+### Contributors to this release
+
+The following people contributed discussions, new ideas, code and documentation contributions, and review.
+See [our definition of contributors](https://github-activity.readthedocs.io/en/latest/use/#how-does-this-tool-define-contributions-in-the-reports).
+
+([GitHub contributors page for this release](https://github.com/jupyter/nbconvert/graphs/contributors?from=2026-10-12&to=2026-12-10&type=c))
+
+@aryansk ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Aaryansk+updated%3A2026-10-12..2026-12-10&type=Issues)) | @behalnihal ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Abehalnihal+updated%3A2026-10-12..2026-12-10&type=Issues)) | @Carreau ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3ACarreau+updated%3A2026-10-12..2026-12-10&type=Issues)) | @cgobat ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Acgobat+updated%3A2026-10-12..2026-12-10&type=Issues)) | @dineshjingar2001 ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Adineshjingar2001+updated%3A2026-10-12..2026-12-10&type=Issues)) | @gaborbernat ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Agaborbernat+updated%3A2026-10-12..2026-12-10&type=Issues)) | @hpy1968 ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Ahpy1968+updated%3A2026-10-12..2026-12-10&type=Issues)) | @inchang-ing ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Ainchang-ing+updated%3A2026-10-12..2026-12-10&type=Issues)) | @jasongrout ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Ajasongrout+updated%3A2026-10-12..2026-12-10&type=Issues)) | @krassowski ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Akrassowski+updated%3A2026-10-12..2026-12-10&type=Issues)) | @matthew-brett ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Amatthew-brett+updated%3A2026-10-12..2026-12-10&type=Issues)) | @metsw24-max ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Ametsw24-max+updated%3A2026-10-12..2026-12-10&type=Issues)) | @Nayana-Naik73 ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3ANayana-Naik73+updated%3A2026-10-12..2026-12-10&type=Issues)) | @PrathaMesh3056 ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3APrathaMesh3056+updated%3A2026-10-12..2026-12-10&type=Issues)) | @timkpaine ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Atimkpaine+updated%3A2026-10-12..2026-12-10&type=Issues))
+
+<!-- <END NEW CHANGELOG ENTRY> -->
+
+## 7.17.2
+
+([Full Changelog](https://github.com/jupyter/nbconvert/compare/v7.17.1...8685e15e2d924fa39be38aeafb6ac859fc254ccc))
+
+### Maintenance and upkeep improvements
+
+- Fix CI: fetch the classic CSS from PyPI, update dead links [#2327](https://github.com/jupyter/nbconvert/pull/2327) ([@Yann-P](https://github.com/Yann-P), [@Carreau](https://github.com/Carreau), [@claude](https://github.com/claude))
+
+### Other merged PRs
+
+- Use org-level security policy (jupyter/.github/SECURITY.md) [#2318](https://github.com/jupyter/nbconvert/pull/2318) ([@Yann-P](https://github.com/Yann-P), [@minrk](https://github.com/minrk))
+
+### Contributors to this release
+
+The following people contributed discussions, new ideas, code and documentation contributions, and review.
+See [our definition of contributors](https://github-activity.readthedocs.io/en/latest/use/#how-does-this-tool-define-contributions-in-the-reports).
+
+([GitHub contributors page for this release](https://github.com/jupyter/nbconvert/graphs/contributors?from=2026-04-08&to=2026-10-12&type=c))
+
+@Carreau ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3ACarreau+updated%3A2026-04-08..2026-10-12&type=Issues)) | @claude ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Aclaude+updated%3A2026-04-08..2026-10-12&type=Issues)) | @GruffElixir ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3AGruffElixir+updated%3A2026-04-08..2026-10-12&type=Issues)) | @minrk ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Aminrk+updated%3A2026-04-08..2026-10-12&type=Issues)) | @Yann-P ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3AYann-P+updated%3A2026-04-08..2026-10-12&type=Issues))
+
 ## 7.17.1
 
 This is a security release, fixing two CVEs:
@@ -15,7 +73,7 @@ This is a security release, fixing two CVEs:
 
 ### Enhancements made
 
-- Allow configureable WebPDF JavaScript processing timeout [#2250](https://github.com/jupyter/nbconvert/pull/2250) ([@timkpaine](https://github.com/timkpaine), [@Carreau](https://github.com/Carreau))
+- Allow configurable WebPDF JavaScript processing timeout [#2250](https://github.com/jupyter/nbconvert/pull/2250) ([@timkpaine](https://github.com/timkpaine), [@Carreau](https://github.com/Carreau))
 
 ### Bugs fixed
 
@@ -34,8 +92,6 @@ See [our definition of contributors](https://github-activity.readthedocs.io/en/l
 ([GitHub contributors page for this release](https://github.com/jupyter/nbconvert/graphs/contributors?from=2026-01-29&to=2026-04-08&type=c))
 
 @akhmerov ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Aakhmerov+updated%3A2026-01-29..2026-04-08&type=Issues)) | @bollwyvl ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Abollwyvl+updated%3A2026-01-29..2026-04-08&type=Issues)) | @Carreau ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3ACarreau+updated%3A2026-01-29..2026-04-08&type=Issues)) | @ctcjab ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Actcjab+updated%3A2026-01-29..2026-04-08&type=Issues)) | @davidbrochart ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Adavidbrochart+updated%3A2026-01-29..2026-04-08&type=Issues)) | @Ken-B ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3AKen-B+updated%3A2026-01-29..2026-04-08&type=Issues)) | @krassowski ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Akrassowski+updated%3A2026-01-29..2026-04-08&type=Issues)) | @mgeier ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Amgeier+updated%3A2026-01-29..2026-04-08&type=Issues)) | @minrk ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Aminrk+updated%3A2026-01-29..2026-04-08&type=Issues)) | @mpacer ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Ampacer+updated%3A2026-01-29..2026-04-08&type=Issues)) | @MSeal ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3AMSeal+updated%3A2026-01-29..2026-04-08&type=Issues)) | @SylvainCorlay ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3ASylvainCorlay+updated%3A2026-01-29..2026-04-08&type=Issues)) | @takluyver ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Atakluyver+updated%3A2026-01-29..2026-04-08&type=Issues)) | @timkpaine ([activity](https://github.com/search?q=repo%3Ajupyter%2Fnbconvert+involves%3Atimkpaine+updated%3A2026-01-29..2026-04-08&type=Issues))
-
-<!-- <END NEW CHANGELOG ENTRY> -->
 
 ## 7.17.0
 
@@ -1704,7 +1760,6 @@ class AttrExporter(TemplateExporter):
 raw template
 {%- endblock in_prompt -%}
     """
-
 
 exporter_attr = AttrExporter()
 output_attr, _ = exporter_attr.from_notebook_node(nb)
