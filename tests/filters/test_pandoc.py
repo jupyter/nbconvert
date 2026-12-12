@@ -6,6 +6,7 @@ Module with tests for Pandoc filters
 # Distributed under the terms of the Modified BSD License.
 
 import json
+from pathlib import Path
 
 from nbconvert.filters.pandoc import ConvertExplicitlyRelativePaths, convert_pandoc
 from tests.base import TestsBase
@@ -18,7 +19,7 @@ class TestPandocFilters(TestsBase):
         """
         Do the image links in a markdown file located in dir get processed correctly?
         """
-        inp_dir = "/home/user/src"
+        inp_dir = Path("/home/user/src").absolute()
         fltr = ConvertExplicitlyRelativePaths(texinputs=inp_dir)
 
         # pairs of input, expected
@@ -28,9 +29,9 @@ class TestPandocFilters(TestsBase):
             "./im.png": "im.png",
             "./images/im.png": "images/im.png",
             # TEXINPUTS is not enough, abs_path needed
-            "../im.png": "/home/user/im.png",
-            "../images/im.png": "/home/user/images/im.png",
-            "../../images/im.png": "/home/images/im.png",
+            "../im.png": (inp_dir.parent / "im.png").as_posix(),
+            "../images/im.png": (inp_dir.parent / "images/im.png").as_posix(),
+            "../../images/im.png": (inp_dir.parent.parent / "images/im.png").as_posix(),
         }
 
         # this shouldn't be modified by the filter
@@ -52,6 +53,13 @@ class TestPandocFilters(TestsBase):
         # Do this to fix string formatting
         expected = json.dumps(json.loads(expected))
         self.assertEqual(expected, fltr(inp))
+
+    def test_image_path_above_root(self):
+        root = Path(Path.cwd().anchor)
+        fltr = ConvertExplicitlyRelativePaths(texinputs=root / "notebooks")
+        image = [["", [], []], [], ["../../images/plot.png", ""]]
+        result = fltr.action("Image", image, "latex", {})
+        self.assertEqual(result["c"][2][0], (root / "images/plot.png").as_posix())
 
     def test_convert_explicitly_relative_paths_no_texinputs(self):
         # no texinputs should lead to just returning
