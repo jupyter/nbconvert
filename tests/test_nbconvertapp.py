@@ -107,6 +107,30 @@ class TestNbConvertApp(TestsBase):
                     if "outputs" in cell:
                         assert cell.outputs == []
 
+    def test_notebook_regex_remove_patterns(self):
+        """Apply command-line patterns unless removal is explicitly disabled."""
+        with self.create_temp_cwd():
+            cell = nbformat.v4.new_markdown_cell
+            nb = nbformat.v4.new_notebook(cells=[cell("hide"), cell("keep")])
+            nbformat.write(nb, "test.ipynb")
+            args = "--to notebook --stdout --RegexRemovePreprocessor.patterns=^hide test.ipynb"
+
+            out, _ = self.nbconvert(args)
+            assert [c.source for c in nbformat.reads(out, 4).cells] == ["keep"]
+
+            out, _ = self.nbconvert(args + " --RegexRemovePreprocessor.enabled=False")
+            assert [c.source for c in nbformat.reads(out, 4).cells] == ["hide", "keep"]
+
+    def test_clear_output_preserves_cells_with_saved_patterns(self):
+        """A filter saved for other exports should not remove cells in place."""
+        with self.create_temp_cwd(["notebook1.ipynb"]):
+            with open("filters.py", "w", encoding="utf-8") as f:
+                f.write("c = get_config()\nc.RegexRemovePreprocessor.patterns = ['^.*']")
+            before = nbformat.read("notebook1.ipynb", 4)
+            self.nbconvert("--config filters.py --clear-output notebook1.ipynb")
+            after = nbformat.read("notebook1.ipynb", 4)
+            assert [c.source for c in after.cells] == [c.source for c in before.cells]
+
     def test_absolute_template_file(self):
         """--template-file '/path/to/template.tpl'"""
         with self.create_temp_cwd(["notebook*.ipynb"]), TemporaryDirectory() as td:
