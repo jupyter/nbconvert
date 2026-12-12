@@ -4,6 +4,7 @@ and related filters
 """
 
 import os
+from pathlib import Path
 
 from pandocfilters import Image, applyJSONFilters  # type:ignore[import-untyped]
 
@@ -47,7 +48,6 @@ class ConvertExplicitlyRelativePaths(NbConvertBase):
         """Initialize the converter."""
         # texinputs should be the directory of the notebook file
         self.nb_dir = os.path.abspath(texinputs) if texinputs else ""
-        self.ancestor_dirs = self.nb_dir.split("/")
         super().__init__(**kwargs)
 
     def __call__(self, source):
@@ -70,12 +70,10 @@ class ConvertExplicitlyRelativePaths(NbConvertBase):
             if filename[:2] == "./":
                 filename = filename[2:]
             elif filename[:3] == "../":
-                n_up = 0
-                while filename[:3] == "../":
-                    n_up += 1
-                    filename = filename[3:]
-                ancestors = "/".join(self.ancestor_dirs[:-n_up]) + "/"
-                filename = ancestors + filename
+                # Resolve against the notebook directory using native path semantics,
+                # then use forward slashes for LaTeX, including on Windows.
+                path = os.path.join(self.nb_dir, filename)
+                filename = Path(os.path.normpath(path)).as_posix()
             return Image(attr, caption, [filename, typedef])
         # If not image, return "no change"
         return None
