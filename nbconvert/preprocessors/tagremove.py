@@ -7,7 +7,7 @@ one or more regular expression.
 # Distributed under the terms of the Modified BSD License.
 from __future__ import annotations
 
-from traitlets import Set, Unicode
+from traitlets import Bool, Set, Unicode
 
 from .base import Preprocessor
 
@@ -20,6 +20,9 @@ class TagRemovePreprocessor(Preprocessor):
 
     remove_cell_tags
         removes cells tagged with these values
+
+    remove_untagged_cells
+        removes cells with missing or empty tag lists
 
     remove_all_outputs_tags
         removes entire output areas on cells
@@ -40,6 +43,7 @@ class TagRemovePreprocessor(Preprocessor):
             "Tags indicating which cells are to be removed,matches tags in ``cell.metadata.tags``."
         ),
     ).tag(config=True)
+    remove_untagged_cells = Bool(False, help="Remove cells that have no tags.").tag(config=True)
     remove_all_outputs_tags: set[str] = Set(  # type:ignore[assignment]
         Unicode(),
         default_value=[],
@@ -68,23 +72,26 @@ class TagRemovePreprocessor(Preprocessor):
 
     def check_cell_conditions(self, cell, resources, index):
         """
-        Checks that a cell has a tag that is to be removed
+        Checks whether to keep a cell based on its tags.
 
         Returns: Boolean.
         True means cell should *not* be removed.
         """
 
-        # Return true if any of the tags in the cell are removable.
-        return not self.remove_cell_tags.intersection(cell.get("metadata", {}).get("tags", []))
+        tags = cell.get("metadata", {}).get("tags", [])
+        if self.remove_untagged_cells and not tags:
+            return False
+        return not self.remove_cell_tags.intersection(tags)
 
     def preprocess(self, nb, resources):
         """
         Preprocessing to apply to each notebook. See base.py for details.
         """
-        # Skip preprocessing if the list of patterns is empty
+        # Skip preprocessing if no filters are configured.
         if not any(
             [
                 self.remove_cell_tags,
+                self.remove_untagged_cells,
                 self.remove_all_outputs_tags,
                 self.remove_single_output_tags,
                 self.remove_input_tags,
