@@ -97,16 +97,14 @@ class ExtractAttachmentsPreprocessor(Preprocessor):
                         safe_fname,
                     )
 
-                # Add file for writer
+                bundle = cell.attachments[fname]
+                if not bundle:
+                    self.log.warning("Attachment '%s' has no data, skipping", fname)
+                    continue
 
-                # Right now I don't know of a situation where there would be multiple
-                # mime types under same filename, and I can't index into it without the mimetype.
-                # So I only read the first one.
-                for mimetype in cell.attachments[fname]:
-                    # convert to bytes and decode
-                    data = cell.attachments[fname][mimetype].encode("utf-8")
-                    decoded = b64decode(data)
-                    break
+                # Use the first representation when the bundle contains multiple MIME types.
+                data = next(iter(bundle.values())).encode("utf-8")
+                decoded = b64decode(data)
 
                 # FilesWriter wants path to be in attachment filename here
                 new_filename = os.path.join(self.path_name, safe_fname)
