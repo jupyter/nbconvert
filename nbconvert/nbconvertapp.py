@@ -589,6 +589,12 @@ class NbConvertApp(JupyterApp):
 
         # initialize the exporter
         cls = get_exporter(self.export_format)
+        # Only opt in for command-line patterns. Saved filters for other exports
+        # must not delete cells during in-place operations such as --clear-output.
+        if cls is exporters.NotebookExporter and "patterns" in self.cli_config.get(
+            "RegexRemovePreprocessor", {}
+        ):
+            self.config.RegexRemovePreprocessor.setdefault("enabled", True)
         self.exporter = cls(config=self.config)
 
         # strip duplicate extension from output_base, to avoid Basename.ext.ext
