@@ -12,6 +12,7 @@ from collections.abc import Iterable
 from html import escape
 from re import Match
 from typing import TYPE_CHECKING, Any, ClassVar, Protocol
+from urllib.parse import unquote
 
 import bs4  # type: ignore[import-not-found]
 from pygments import highlight
@@ -408,9 +409,13 @@ class IPythonRenderer(HTMLRenderer):
         if src.startswith(attachment_prefix):
             name = src[len(attachment_prefix) :]
 
+            # Markdown URLs may be percent-encoded. Prefer a literal match first.
             if name not in self.attachments:
-                msg = f"missing attachment: {name}"
-                raise InvalidNotebook(msg)
+                decoded = unquote(name)
+                if decoded not in self.attachments:
+                    msg = f"missing attachment: {name}"
+                    raise InvalidNotebook(msg)
+                name = decoded
 
             attachment = self.attachments[name]
             # we choose vector over raster, and lossless over lossy

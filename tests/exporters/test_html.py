@@ -190,6 +190,21 @@ class TestHTMLExporter(ExportersTestsBase):
         assert results[0] != results[1], "attachments only need to be unique within a cell"
         assert "image/svg" in results[1], "second image should use svg"
 
+    def test_percent_encoded_attachments(self):
+        cell = v4.new_markdown_cell(
+            "![plot](attachment:caf%C3%A9%20+%20plot.png)\n![literal](attachment:a%20b.png)",
+            attachments={
+                "café + plot.png": {"image/png": "YWJj"},
+                "a%20b.png": {"image/png": "ZGVm"},
+                "a b.png": {"image/png": "Z2hp"},
+            },
+        )
+        nb = v4.new_notebook(cells=[cell])
+        output, _ = HTMLExporter(template_name="classic").from_notebook_node(nb)
+        self.assertIn("data:image/png;base64,YWJj", output)
+        self.assertIn("data:image/png;base64,ZGVm", output)
+        self.assertNotIn("data:image/png;base64,Z2hp", output)
+
     def test_custom_filter_highlight_code(self):
         # Overwriting filters takes place at: Exporter.from_notebook_node
         nb = v4.new_notebook()
