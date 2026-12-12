@@ -192,9 +192,9 @@ class TestHTMLExporter(ExportersTestsBase):
 
     def test_percent_encoded_attachments(self):
         cell = v4.new_markdown_cell(
-            "![plot](attachment:caf%C3%A9%20+%20plot.png)\n![literal](attachment:a%20b.png)",
+            "![plot](attachment:%CF%80%20+%20plot.png)\n![literal](attachment:a%20b.png)",
             attachments={
-                "café + plot.png": {"image/png": "YWJj"},
+                "π + plot.png": {"image/png": "YWJj"},
                 "a%20b.png": {"image/png": "ZGVm"},
                 "a b.png": {"image/png": "Z2hp"},
             },
