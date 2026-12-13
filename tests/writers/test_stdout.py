@@ -15,7 +15,8 @@ Module with tests for stdout
 # -----------------------------------------------------------------------------
 
 import sys
-from io import StringIO
+from contextlib import redirect_stdout
+from io import BytesIO, StringIO, TextIOWrapper
 
 from nbconvert.writers.stdout import StdoutWriter
 from tests.base import TestsBase
@@ -44,3 +45,16 @@ class TestStdout(TestsBase):
 
         # Revert stdout
         sys.stdout = stdout
+
+    def test_binary_output(self):
+        """Binary exports must bypass stdout's text encoder."""
+        output = b"%PDF-1.7\n%\xff\x00\x80\n"
+        with TextIOWrapper(BytesIO(), encoding="ascii") as stream, redirect_stdout(stream):
+            StdoutWriter().write(output, {})
+            assert stream.buffer.getvalue() == output
+
+    def test_redirected_binary_output(self):
+        """A binary stream can also be used directly as stdout."""
+        with redirect_stdout(BytesIO()) as stream:
+            StdoutWriter().write(b"\x89PNG\r\n", {})
+            assert stream.getvalue() == b"\x89PNG\r\n"
