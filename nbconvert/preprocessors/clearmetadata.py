@@ -52,11 +52,13 @@ class ClearMetadataPreprocessor(Preprocessor):
 
     def nested_masks(self, mask):
         """Get the nested masks for a mask."""
-        return {
-            self.current_key(k[0]): k[1:]
-            for k in mask
-            if k and not isinstance(k, str) and len(k) > 1
-        }
+        nested: dict[str, list[str | tuple[str, ...]]] = {}
+        for key in mask:
+            if not isinstance(key, str) and len(key) > 1:
+                # Keep all paths under this parent, one level shorter.
+                child = key[1] if len(key) == 2 else key[1:]
+                nested.setdefault(self.current_key(key[0]), []).append(child)
+        return nested
 
     def nested_filter(self, items, mask):
         """Get the nested filter for items given a mask."""
