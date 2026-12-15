@@ -176,6 +176,13 @@ class TestHTMLExporter(ExportersTestsBase):
         (output, _resources) = HTMLExporter(template_name="lab").from_notebook_node(nb)
         self.assertNotIn("""<div class="jp-Mermaid">""", output)
 
+    def test_embed_images_preserves_inline_html(self):
+        """Embedding images must not split an inline element from its contents."""
+        source = '<span style="display: none">Hidden text</span> visible text'
+        nb = v4.new_notebook(cells=[v4.new_markdown_cell(source)])
+        html, _ = HTMLExporter(embed_images=True).from_notebook_node(nb)
+        assert source in html
+
     def test_attachments(self):
         (output, _resources) = HTMLExporter(template_name="classic").from_file(
             self._get_notebook(nb_name="attachment.ipynb")
