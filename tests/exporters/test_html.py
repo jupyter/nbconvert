@@ -96,6 +96,32 @@ class TestHTMLExporter(ExportersTestsBase):
         assert "width=" in attr_string
         assert "height=" in attr_string
 
+    def test_lab_image_alt_metadata(self):
+        descriptions = ['"May" rainfall < 20 & rising', "June rainfall: 23 mm"]
+        fallback = "No description has been provided for this image"
+
+        for mime in ("image/png", "image/jpeg"):
+            with self.subTest(mime=mime):
+                # Only HTML attributes are under test, not image decoding.
+                src = f"data:{mime};base64,AAAA"
+                outputs = [
+                    v4.new_output(
+                        output_type="display_data",
+                        data={mime: "AAAA"},
+                        metadata={mime: {"alt": alt}} if alt is not None else {},
+                    )
+                    for alt in [*descriptions, "", None]
+                ]
+                nb = v4.new_notebook(cells=[v4.new_code_cell(outputs=outputs)])
+
+                output, _resources = HTMLExporter().from_notebook_node(nb)
+                soup = BeautifulSoup(output, features="html.parser")
+                images = soup.find_all("img", src=src)
+                self.assertEqual(
+                    [image.get("alt") for image in images],
+                    [*descriptions, fallback, fallback],
+                )
+
     def test_javascript_output(self):
         nb = v4.new_notebook(
             cells=[
