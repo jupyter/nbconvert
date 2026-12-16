@@ -80,6 +80,7 @@ class Highlight2HTML(NbConvertBase):
             ),
             language,
             metadata,
+            stripnl=False,
         )
 
 
@@ -177,7 +178,7 @@ def _pygments_highlight(
             warn("IPython lexer unavailable, falling back on Python", stacklevel=2)
             language = "python"
         else:
-            lexer = IPythonLexer()
+            lexer = IPythonLexer(**lexer_options)
     elif language == "ipython3":
         try:
             from IPython.lib.lexers import IPython3Lexer  # noqa: PLC0415
@@ -185,7 +186,7 @@ def _pygments_highlight(
             warn("IPython3 lexer unavailable, falling back on Python 3", stacklevel=2)
             language = "python3"
         else:
-            lexer = IPython3Lexer()
+            lexer = IPython3Lexer(**lexer_options)
 
     if lexer is None:
         try:
@@ -197,6 +198,6 @@ def _pygments_highlight(
             )
             from pygments.lexers.special import TextLexer  # noqa: PLC0415
 
-            lexer = TextLexer()
+            lexer = TextLexer(**lexer_options)
 
     return highlight(source, lexer, output_formatter)
