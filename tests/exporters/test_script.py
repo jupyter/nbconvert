@@ -10,6 +10,7 @@ from nbformat import v4
 
 import tests
 from nbconvert.exporters.script import ScriptExporter
+from nbconvert.writers.files import FilesWriter
 
 from .base import ExportersTestsBase
 
@@ -45,6 +46,36 @@ class TestScriptExporter(ExportersTestsBase):
         }
         (output, _resources) = self.exporter_class().from_notebook_node(pynb)  # type:ignore
         self.assertIn("# coding: utf-8", output)
+
+    def test_file_extension_from_metadata(self):
+        """plain language_info.file_extension is used for the output"""
+        nb = v4.new_notebook()
+        nb.metadata.language_info = {"name": "nosuchlanguage", "file_extension": ".jl"}
+
+        (_output, resources) = self.exporter_class().from_notebook_node(nb)  # type:ignore
+        self.assertEqual(resources["output_extension"], ".jl")
+
+    def test_file_extension_path_traversal(self):
+        """language_info.file_extension cannot redirect the written file"""
+        nb = v4.new_notebook()
+        nb.metadata.language_info = {
+            "name": "nosuchlanguage",
+            # leading dot keeps the FilenameExtension trait happy
+            "file_extension": "./../../pwned.py",
+        }
+
+        (output, resources) = self.exporter_class().from_notebook_node(nb)  # type:ignore
+        self.assertEqual(resources["output_extension"], ".txt")
+
+        with self.create_temp_cwd():
+            os.makedirs(os.path.join("a", "b", "out"))
+            dest = FilesWriter(build_directory=os.path.join("a", "b", "out")).write(
+                output, resources, notebook_name="notebook"
+            )
+            self.assertEqual(
+                os.path.dirname(os.path.realpath(dest)),
+                os.path.realpath(os.path.join("a", "b", "out")),
+            )
 
     def test_export_config_transfer(self):
         """delegate config to custom exporter from language_info"""
