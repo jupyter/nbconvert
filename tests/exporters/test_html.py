@@ -399,3 +399,18 @@ def test_syntax_highlight_leading_whitespace(lexer_options):
     else:
         # Check that the APL-formatted code block has the leading spaces
         assert '<span class="w">      </span>' in output
+
+
+def test_lab_theme_css_read_as_utf8(tmp_path, monkeypatch):
+    """A labextension theme's index.css is UTF-8, whatever the locale encoding."""
+    theme_dir = tmp_path / "mytheme"
+    theme_dir.mkdir()
+    # U+0141 is the bytes C5 81 in UTF-8; 0x81 is undefined in cp1252
+    css = '/* \u0141\u00f3d\u017a */\n.jp-Cell::before { content: "\u2192"; }\n'
+    (theme_dir / "index.css").write_bytes(css.encode("utf-8"))
+    monkeypatch.setattr("nbconvert.exporters.html.find_lab_theme", lambda name: (name, theme_dir))
+
+    nb = v4.new_notebook(cells=[v4.new_markdown_cell("hello")])
+    output, _ = HTMLExporter(theme="mytheme").from_notebook_node(nb)
+
+    assert css in output
