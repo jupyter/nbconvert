@@ -73,6 +73,16 @@ class TestLatexExporter(ExportersTestsBase):
 
         assert r"\define@key{Gin}{alt}{}" in output
 
+    def test_author_metadata_is_escaped(self):
+        """Author names from notebook metadata must not reach the tex file unescaped."""
+        nb = v4.new_notebook()
+        nb.metadata["authors"] = [{"name": r"\input{/etc/passwd}"}, {"name": "Ada & Bob"}]
+
+        output, _resources = LatexExporter().from_notebook_node(nb)
+
+        assert r"\input{/etc/passwd}" not in output
+        assert r"\author{\textbackslash{}input\{/etc/passwd\}, Ada \& Bob}" in output
+
     @onlyif_cmds_exist("pandoc")
     def test_very_long_cells(self):
         """

@@ -214,7 +214,7 @@ override this.-=))
     ((* endblock date *))
     ((* block author *))
     ((* if 'authors' in nb.metadata *))
-    \author{((( nb.metadata.authors | join(', ', attribute='name') )))}
+    \author{((( nb.metadata.authors | join(', ', attribute='name') | escape_latex )))}
     ((* endif *))
     ((* endblock author *))
     ((* endblock definitions *))
