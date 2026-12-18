@@ -131,6 +131,16 @@ class TestClearMetadata(PreprocessorTestsBase):
             "executeTime": {"start_time": "09:31:49", "end_time": "09:31:50"}
         }
 
+    def test_narrower_notebook_metadata_path_takes_precedence(self):
+        """Keep only the narrower path when the mask also includes its parent."""
+        nb = self.build_notebook()
+        nb.metadata = {"a": {"b": {"c": 1, "d": 2}}}
+        preprocessor = self.build_preprocessor(
+            preserve_nb_metadata_mask=[("a", "b"), ("a", "b", "c")]
+        )
+        nb, _ = preprocessor(nb, self.build_resources())
+        assert nb.metadata == {"a": {"b": {"c": 1}}}
+
     def test_nested_cell_tuple_metadata(self):
         """Test the output of the ClearMetadataPreprocessor"""
         nb = self.build_notebook()
