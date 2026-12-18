@@ -53,6 +53,18 @@ class TestHTMLExporter(ExportersTestsBase):
         (output, _resources) = HTMLExporter(template_name="lab").from_filename(self._get_notebook())
         assert len(output) > 0
 
+    def test_code_cell_leading_newlines(self):
+        source = "\n\nvalue = 1\n"
+        for language in ("python", "ipython3"):
+            with self.subTest(language=language):
+                nb = v4.new_notebook(
+                    cells=[v4.new_code_cell(source)],
+                    metadata={"language_info": {"name": language}},
+                )
+                output, _ = HTMLExporter().from_notebook_node(nb)
+                code = BeautifulSoup(output, features="html.parser").find("pre")
+                self.assertEqual(code.get_text(), source)
+
     def test_prompt_number(self):
         """
         Does HTMLExporter properly format input and output prompts?
