@@ -123,8 +123,7 @@ class PDFExporter(LatexExporter):
         self.log.info("Running %s %i %s: %s", command_list[0], count, times, command)
 
         shell = sys.platform == "win32"
-        if shell:
-            command = subprocess.list2cmdline(command)  # type:ignore[assignment]
+        popen_args = subprocess.list2cmdline(command) if shell else command
         env = os.environ.copy()
         prepend_to_env_search_path("TEXINPUTS", self.texinputs, env)
         prepend_to_env_search_path("BIBINPUTS", self.texinputs, env)
@@ -134,7 +133,7 @@ class PDFExporter(LatexExporter):
             stdout = subprocess.PIPE if not self.verbose else None
             for _ in range(count):
                 p = subprocess.Popen(  # noqa: S603
-                    command,
+                    popen_args,
                     stdout=stdout,
                     stderr=subprocess.STDOUT,
                     stdin=null,
@@ -152,7 +151,7 @@ class PDFExporter(LatexExporter):
                     log_function(command, out)
                     self._captured_output.append(out_str)
                     if raise_on_failure:
-                        msg = f'Failed to run "{command}" command:\n{out_str}'
+                        msg = f'Failed to run "{popen_args}" command:\n{out_str}'
                         raise raise_on_failure(msg)
                     return False  # failure
         return True  # success
