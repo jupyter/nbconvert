@@ -108,7 +108,7 @@ class Exporter(LoggingConfigurable):
 
         Parameters
         ----------
-        config : ``traitlets.config.Config``
+        config : ``traitlets.config.Config``, optional
             User configuration instance.
         `**kw`
             Additional keyword arguments passed to parent __init__
