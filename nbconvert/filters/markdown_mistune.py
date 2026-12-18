@@ -456,6 +456,10 @@ class IPythonRenderer(HTMLRenderer):
     def _html_embed_images(self, html: str) -> str:
         parsed_html = bs4.BeautifulSoup(html, features="html.parser")
         imgs: bs4.ResultSet[bs4.Tag] = parsed_html.find_all("img")
+        if not imgs:
+            # Mistune passes opening and closing tags separately. Serializing an
+            # opening tag on its own would close it before its contents.
+            return html
 
         # Replace img tags's sources by base64 dataurls
         for img in imgs:
