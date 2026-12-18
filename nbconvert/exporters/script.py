@@ -2,6 +2,7 @@
 
 # Copyright (c) Jupyter Development Team.
 # Distributed under the terms of the Modified BSD License.
+import os
 from importlib.metadata import entry_points
 
 from traitlets import Dict, default
@@ -67,6 +68,16 @@ class ScriptExporter(TemplateExporter):
                 return exporter.from_notebook_node(nb, resources, **kw)
 
         # Fall back to plain script export
-        self.file_extension = langinfo.get("file_extension", ".txt")
+        file_extension = langinfo.get("file_extension", ".txt")
+        # FilesWriter joins this onto the output name, so path components in a
+        # notebook-supplied extension move the written file out of the output
+        # directory. The FilenameExtension trait only requires a leading dot.
+        if os.path.basename(file_extension) != file_extension:
+            self.log.warning(
+                "Ignoring language_info.file_extension %r: not a plain file extension",
+                file_extension,
+            )
+            file_extension = ".txt"
+        self.file_extension = file_extension
         self.output_mimetype = langinfo.get("mimetype", "text/plain")
         return super().from_notebook_node(nb, resources, **kw)
