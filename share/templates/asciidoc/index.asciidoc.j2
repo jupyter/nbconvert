@@ -1,5 +1,12 @@
 {% extends 'display_priority.j2' %}
 
+{# Use the format selected by display_priority.j2 without running its filter twice. #}
+{% set _asciidoc = namespace() %}
+
+{% macro _image(filename) -%}
+{% set _asciidoc.image = true %}
+image::{{ filename | path2url }}[]
+{%- endmacro %}
 
 {% block input %}
 {% if resources.global_content_filter.include_input_prompt %}
@@ -30,10 +37,21 @@
     +*Out[]:*+
 {%- endif -%}
 {%- endif %}
-----
-{{- super() -}}
-----
+{{ super() -}}
 {% endblock output_group %}
+
+{% block output %}
+{%- set _asciidoc.image = false -%}
+{%- set rendered = super().removesuffix('\n') -%}
+{# Keep adjacent text outputs in one listing and images outside it. #}
+{%- if loop.changed(_asciidoc.image) and (not _asciidoc.image or not loop.first) -%}
+----
+{% endif -%}
+{{ rendered }}
+{% if loop.last and not _asciidoc.image -%}
+----
+{% endif -%}
+{% endblock output %}
 
 {% block error %}
 {{ super() }}
@@ -49,20 +67,20 @@
 {%- endblock %}
 {%- endblock execute_result %}
 
-{% block stream %}
+{% block stream -%}
 {{ output.text -}}
 {% endblock stream %}
 
 {% block data_svg %}
-![svg]({{ output.metadata.filenames['image/svg+xml'] | path2url }})
+{{- _image(output.metadata.filenames['image/svg+xml']) }}
 {% endblock data_svg %}
 
 {% block data_png %}
-![png]({{ output.metadata.filenames['image/png'] | path2url }})
+{{- _image(output.metadata.filenames['image/png']) }}
 {% endblock data_png %}
 
 {% block data_jpg %}
-![jpeg]({{ output.metadata.filenames['image/jpeg'] | path2url }})
+{{- _image(output.metadata.filenames['image/jpeg']) }}
 {% endblock data_jpg %}
 
 {% block data_latex %}
