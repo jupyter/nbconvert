@@ -98,8 +98,8 @@ nbconvert_flags.update(
         "inplace": (
             {
                 "NbConvertApp": {
+                    "inplace": True,
                     "use_output_suffix": False,
-                    "export_format": "notebook",
                 },
                 "FilesWriter": {"build_directory": ""},
             },
@@ -356,6 +356,13 @@ class NbConvertApp(JupyterApp):
                      """,
     ).tag(config=True)
     from_stdin = Bool(False, help="read a single notebook from stdin.").tag(config=True)
+    inplace = Bool(
+        False,
+        help="""Run nbconvert in place, overwriting the existing notebook
+            (only relevant when converting to notebook format). When no
+            export format was explicitly chosen, the notebook format is
+            used.""",
+    ).tag(config=True)
     recursive_glob = Bool(
         False, help="set the 'recursive' option for glob for searching wildcards."
     ).tag(config=True)
@@ -371,9 +378,30 @@ class NbConvertApp(JupyterApp):
         super().initialize(argv)
         if hasattr(self, "load_config_environ"):
             self.load_config_environ()
+        if self.inplace and not self._export_format_was_explicit() and not self.export_format:
+            # --inplace used to force export_format="notebook", silently
+            # ignoring an explicit --to. Default to notebook only when the
+            # user did not choose a format (see jupyter/nbconvert#257).
+            # The extra `not self.export_format` guard keeps subclasses
+            # with a non-empty default format (e.g. DejavuApp's "html")
+            # from being forced to notebook.
+            self.export_format = "notebook"
         self.init_notebooks()
         self.init_writer()
         self.init_postprocessor()
+
+    def _export_format_was_explicit(self):
+        """Whether the export format was explicitly chosen.
+
+        Covers ``--to``, ``--NbConvertApp.export_format``, a config file
+        setting ``c.NbConvertApp.export_format``, and the ``JUPYTER_``
+        environment config: traitlets records all of those in
+        ``self.config``. (``self._trait_values`` cannot be used here:
+        accessing the trait caches its default there, so it also
+        contains the format when nothing was chosen.)
+        """
+        nbconvert_config = self.config.get("NbConvertApp", {})
+        return "export_format" in nbconvert_config
 
     def init_syspath(self):
         """Add the cwd to the sys.path ($PYTHONPATH)"""
