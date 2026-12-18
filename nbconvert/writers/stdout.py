@@ -5,6 +5,8 @@ Contains Stdout writer
 # Copyright (c) Jupyter Development Team.
 # Distributed under the terms of the Modified BSD License.
 
+import sys
+
 from nbconvert.utils import io
 
 from .base import WriterBase
@@ -16,9 +18,12 @@ class StdoutWriter(WriterBase):
 
     def write(self, output, resources, **kw):
         """
-        Consume and write Jinja output.
+        Write text as UTF-8 and binary exports unchanged.
 
         See base for more...
         """
-        stream = io.unicode_std_stream()
+        if isinstance(output, str):
+            stream = io.unicode_std_stream()
+        else:
+            stream = getattr(sys.stdout, "buffer", sys.stdout)
         stream.write(output)
