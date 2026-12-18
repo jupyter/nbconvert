@@ -102,3 +102,16 @@ If you are only able to install a limited TeX environment, there are two main ro
 2. Custom exporter
     a. You could write a :ref:`custom exporter <external_exporters>`
        that takes your system's limitations into account.
+
+If a PDF is missing individual characters from a code cell or its plain-text
+output, first export the notebook to LaTeX::
+
+    jupyter nbconvert --to latex notebook.ipynb
+    xelatex notebook.tex
+
+If the characters are present in ``notebook.tex``, check ``notebook.log`` for
+``Missing character`` messages. XeLaTeX can read Unicode source even when the
+selected font lacks a glyph. For verbatim text such as code and plain-text
+output, add ``\setmonofont{DejaVu Sans Mono}`` to the generated preamble before
+``\begin{document}``, using a locally installed monospaced font that covers the
+characters you need, then rerun XeLaTeX.
