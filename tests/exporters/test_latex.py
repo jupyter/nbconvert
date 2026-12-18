@@ -212,3 +212,44 @@ class TestLatexExporter(ExportersTestsBase):
         filters = {"highlight_code": custom_highlight_code}
         (output, _resources) = LatexExporter(filters=filters).from_notebook_node(nb)
         self.assertTrue("ADDED_TEXT" in output)
+
+    def test_secnumdepth_and_toc_defaults(self):
+        """Article omits secnumdepth and toc by default; report keeps a single toc."""
+        nb = v4.new_notebook()
+
+        article_out, _ = LatexExporter().from_notebook_node(nb)
+        assert r"\setcounter{secnumdepth}" not in article_out
+        assert r"\tableofcontents" not in article_out
+
+        report_out, _ = LatexExporter(template_file="report").from_notebook_node(nb)
+        assert r"\setcounter{secnumdepth}" not in report_out
+        assert report_out.count(r"\tableofcontents") == 1
+
+    def test_secnumdepth_and_toc_via_preprocessor_config(self):
+        """LatexPreprocessor.secnumdepth and toc configure article and report templates."""
+        nb = v4.new_notebook()
+
+        c = Config({"LatexPreprocessor": {"secnumdepth": 0, "toc": True}})
+        article_out, _ = LatexExporter(config=c).from_notebook_node(nb)
+        assert r"\setcounter{secnumdepth}{0}" in article_out
+        assert article_out.count(r"\tableofcontents") == 1
+
+        report_out, _ = LatexExporter(template_file="report", config=c).from_notebook_node(nb)
+        assert r"\setcounter{secnumdepth}{0}" in report_out
+        assert report_out.count(r"\tableofcontents") == 1
+
+        c_no_toc = Config({"LatexPreprocessor": {"secnumdepth": -1, "toc": False}})
+        report_no_toc, _ = LatexExporter(
+            template_file="report", config=c_no_toc
+        ).from_notebook_node(nb)
+        assert r"\setcounter{secnumdepth}{-1}" in report_no_toc
+        assert r"\tableofcontents" not in report_no_toc
+
+    def test_secnumdepth_and_toc_via_notebook_metadata(self):
+        """Notebook metadata latex.secnumdepth and latex.toc work without CLI flags."""
+        nb = v4.new_notebook()
+        nb.metadata["latex"] = {"secnumdepth": 2, "toc": True}
+
+        output, _ = LatexExporter().from_notebook_node(nb)
+        assert r"\setcounter{secnumdepth}{2}" in output
+        assert output.count(r"\tableofcontents") == 1

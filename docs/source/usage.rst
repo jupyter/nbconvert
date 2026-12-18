@@ -130,7 +130,10 @@ LaTeX
   The values in the notebook can be overridden by the command line arguments
   ``--LatexPreprocessor.title``, ``--LatexPreprocessor.date`` and
   ``--LatexPreprocessor.author_names`` (specify this argument multiple times
-  for each individual author name).
+  for each individual author name). You can also control section numbering
+  depth and table of contents generation via ``--LatexPreprocessor.secnumdepth``
+  and ``--LatexPreprocessor.toc`` (or ``latex.secnumdepth`` and ``latex.toc``
+  in the notebook's metadata).
 
   .. note::
 

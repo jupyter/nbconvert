@@ -12,10 +12,7 @@
 % Latex Book
 %===============================================================================
 
-((* block predoc *))
-    ((( super() )))
-    ((* block tableofcontents *))\tableofcontents((* endblock tableofcontents *))
-((* endblock predoc *))
+((* block tableofcontents *))((* if (nb.metadata.get('latex') or {}).get('toc', True) *))\tableofcontents((* endif *))((* endblock tableofcontents *))
 
 ((* block docclass *))
 \documentclass{report}
