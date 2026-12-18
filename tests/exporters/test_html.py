@@ -308,6 +308,24 @@ class TestHTMLExporter(ExportersTestsBase):
                     assert img["width"] == payload
                     assert img["height"] == payload
 
+    def test_markdown_link_protocol_injection(self):
+        nb = v4.new_notebook(
+            cells=[
+                v4.new_markdown_cell(
+                    "[click me](javascript:alert(document.domain))\n\n"
+                    "![img](javascript:alert(1))\n\n"
+                    "[ok](https://example.com/x)"
+                )
+            ]
+        )
+        for template in ["lab", "classic", "reveal"]:
+            (output, _resources) = HTMLExporter(template_name=template).from_notebook_node(nb)
+            soup = BeautifulSoup(output, features="html.parser")
+            hrefs = [a["href"] for a in soup.find_all("a", href=True)]
+            srcs = [img["src"] for img in soup.find_all("img", src=True)]
+            assert not [u for u in hrefs + srcs if u.lower().startswith("javascript:")]
+            assert "https://example.com/x" in hrefs
+
     def test_language_code_not_set(self):
         (output, _resources) = HTMLExporter(template_name="classic").from_filename(
             self._get_notebook()

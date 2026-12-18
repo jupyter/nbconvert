@@ -286,10 +286,15 @@ else:  # Parsers for Mistune >= 2.0.0 < 3.0.0
 class IPythonRenderer(HTMLRenderer):
     """An ipython html renderer."""
 
+    # _embed_image_or_attachment rewrites attachments and, with embed_images, local files
+    # to data URLs, including image/svg+xml, so "data:" stays allowed here. mistune
+    # neutralizes the remaining harmful protocols, javascript: and vbscript: included.
+    ALLOWED_HARMFUL_PROTOCOLS: ClassVar[tuple[str, ...]] = ("data:",)
+
     def __init__(
         self,
         escape: bool = True,
-        allow_harmful_protocols: bool = True,
+        allow_harmful_protocols: bool | Iterable[str] = ALLOWED_HARMFUL_PROTOCOLS,
         embed_images: bool = False,
         exclude_anchor_links: bool = False,
         anchor_link_text: str = "¶",

@@ -265,6 +265,29 @@ i.e. the $i^{th}$""",
             output,
         )
 
+    def test_markdown2html_harmful_link_protocols(self):
+        for md in [
+            "[click](javascript:alert(1))",
+            "[click](JaVaScRiPt:alert(1))",
+            "![img](javascript:alert(1))",
+            "[click](vbscript:msgbox(1))",
+        ]:
+            output = markdown2html(md)
+            self.assertNotIn("javascript:", output.lower())
+            self.assertNotIn("vbscript:", output.lower())
+            self.assertIn("#harmful-link", output)
+
+    def test_markdown2html_safe_link_protocols(self):
+        for md, token in [
+            ("[a](https://example.com/x)", 'href="https://example.com/x"'),
+            ("[a](mailto:x@example.com)", 'href="mailto:x@example.com"'),
+            ("[a](./figure.png)", 'href="./figure.png"'),
+            ("[a](#section)", 'href="#section"'),
+            ("![a](data:image/png;base64,QQ==)", 'src="data:image/png;base64,QQ=="'),
+            ("![a](data:image/svg+xml;base64,QQ==)", 'src="data:image/svg+xml;base64,QQ=="'),
+        ]:
+            self.assertIn(token, markdown2html(md))
+
     def _try_markdown(self, method, test, tokens):
         results = method(test)
         if isinstance(tokens, (str,)):
