@@ -201,6 +201,40 @@ You can now convert your notebook to markdown using the new template::
 notebook, remember to add
 ``--TemplateExporter.extra_template_basedirs=path/to/template/parent``.)
 
+Adding custom CSS to the HTML output
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Styles from the Jupyter ``custom.css`` file (for example
+``.CodeMirror pre { font-size: 22pt; }``) only affect the notebook
+interface; they are not applied to the HTML produced by nbconvert. To
+style the exported HTML, extend the HTML template and add your CSS to the
+``html_head_css`` block, which is rendered at the end of the document
+``<head>`` in the ``lab`` and ``classic`` templates.
+
+For example, to increase the font size of code cell inputs with the
+default ``lab`` template, save the following as ``large-code.html.j2``:
+
+.. code::
+
+   {% extends 'lab/index.html.j2' %}
+
+   {% block html_head_css %}
+   {{ super() }}
+   <style>
+   .jp-InputArea-editor {
+     --jp-code-font-size: 22pt;
+   }
+   </style>
+   {% endblock html_head_css %}
+
+Then pass it to nbconvert with the ``--template-file`` option::
+
+  jupyter nbconvert --to html --template-file=large-code.html.j2 notebook.ipynb
+
+The CSS is embedded in the exported HTML file. Scoping the
+``--jp-code-font-size`` variable to ``.jp-InputArea-editor`` only changes
+code inputs; set it on ``:root`` instead to also change text outputs.
+
 To further explore the possibilities of templating, take a look at the
 root of all templates: ``null.j2``.  You can find it in the
 ``./nbconvert/templates/base`` subfolder of one of the data paths given
