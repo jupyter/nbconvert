@@ -11,6 +11,7 @@
 # -----------------------------------------------------------------------------
 # Imports
 # -----------------------------------------------------------------------------
+import re
 from html.parser import HTMLParser
 
 # -----------------------------------------------------------------------------
@@ -35,9 +36,12 @@ def citation2latex(s):
 
     Any HTML tag can be used, which allows the citations to be formatted
     in HTML in any manner.
+
+    Citations inside Markdown code (fenced code blocks and inline code
+    spans) are left untouched.
     """
     parser = CitationParser()
-    parser.feed(s)
+    parser.feed(_mask_code(s))
     parser.close()
     outtext = ""
     startpos = 0
@@ -47,6 +51,52 @@ def citation2latex(s):
         startpos = citation[2] if len(citation) == 3 else -1
     outtext += s[startpos:] if startpos != -1 else ""
     return outtext
+
+
+_FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})")
+# A code span may span several lines, but not a blank line (paragraph break).
+# Backslash escapes (e.g. "\`") and backtick runs that do not open a code span
+# are matched by the other alternatives, so that they are consumed and skipped
+# instead of being taken as code span delimiters.
+_CODE_SPAN_RE = re.compile(
+    r"((`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)\2(?!`))|\\.|`+",
+    re.DOTALL,
+)
+
+
+def _blank(text):
+    """Replace every character except newlines with a space.
+
+    This keeps the length and line structure of ``text`` intact, so that
+    offsets computed on the masked string are valid for the original one.
+    """
+    return re.sub(r"[^\n]", " ", text)
+
+
+def _mask_code(s):
+    """Blank out Markdown code blocks and code spans in ``s``."""
+    # Fenced code blocks
+    lines = s.splitlines(keepends=True)
+    fence = None
+    for i, line in enumerate(lines):
+        match = _FENCE_RE.match(line)
+        if fence is None:
+            if match and not (match.group(1)[0] == "`" and "`" in line[match.end() :]):
+                fence = match.group(1)
+                lines[i] = _blank(line)
+        else:
+            if (
+                match
+                and match.group(1)[0] == fence[0]
+                and len(match.group(1)) >= len(fence)
+                and not line[match.end() :].strip()
+            ):
+                fence = None
+            lines[i] = _blank(line)
+    masked = "".join(lines)
+
+    # Inline code spans
+    return _CODE_SPAN_RE.sub(lambda m: _blank(m.group(0)) if m.group(1) else m.group(0), masked)
 
 
 # -----------------------------------------------------------------------------
