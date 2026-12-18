@@ -13,7 +13,7 @@ they are converted.
 # Imports
 # -----------------------------------------------------------------------------
 
-from traitlets import List, Unicode
+from traitlets import Bool, Integer, List, Unicode
 
 from .base import Preprocessor
 
@@ -28,8 +28,9 @@ class LatexPreprocessor(Preprocessor):
     Populates the ``latex`` key in the resources dict,
     adding definitions for pygments highlight styles.
 
-    Sets the authors, date and title of the latex document,
-    overriding the values given in the metadata.
+    Sets the authors, date, title, section numbering depth (``secnumdepth``),
+    and table of contents (``toc``) of the latex document, overriding the
+    values given in the metadata.
     """
 
     date = Unicode(
@@ -48,6 +49,18 @@ class LatexPreprocessor(Preprocessor):
     ).tag(config=True)
 
     style = Unicode("default", help="Name of the pygments style to use").tag(config=True)
+
+    secnumdepth = Integer(
+        None,
+        help="Section numbering depth in the LaTeX document (passed to \\setcounter{secnumdepth})",
+        allow_none=True,
+    ).tag(config=True)
+
+    toc = Bool(
+        None,
+        help="Whether to include a table of contents (\\tableofcontents) in the LaTeX document",
+        allow_none=True,
+    ).tag(config=True)
 
     def preprocess(self, nb, resources):
         """Preprocessing to apply on each notebook.
@@ -77,5 +90,11 @@ class LatexPreprocessor(Preprocessor):
 
         if self.title is not None:
             nb.metadata["title"] = self.title
+
+        if self.secnumdepth is not None:
+            nb.metadata.setdefault("latex", {})["secnumdepth"] = self.secnumdepth
+
+        if self.toc is not None:
+            nb.metadata.setdefault("latex", {})["toc"] = self.toc
 
         return nb, resources
