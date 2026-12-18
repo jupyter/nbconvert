@@ -111,6 +111,36 @@ class TestClearMetadata(PreprocessorTestsBase):
         assert nb.cells[0].metadata == {"test_nested": {"test_keep": "keep"}}
         assert not nb.metadata
 
+    def test_sibling_and_deep_metadata_paths(self):
+        nb = self.build_notebook()
+        nb.metadata["language_info"]["details"] = {"keep": 1, "drop": 2}
+        preprocessor = self.build_preprocessor(
+            preserve_nb_metadata_mask=[
+                ("language_info", "name"),
+                ("language_info", "details", "keep"),
+            ],
+            preserve_cell_metadata_mask=[
+                ("executeTime", "start_time"),
+                ("executeTime", "end_time"),
+            ],
+        )
+        nb, _ = preprocessor(nb, self.build_resources())
+
+        assert nb.metadata == {"language_info": {"name": "python", "details": {"keep": 1}}}
+        assert nb.cells[0].metadata == {
+            "executeTime": {"start_time": "09:31:49", "end_time": "09:31:50"}
+        }
+
+    def test_narrower_notebook_metadata_path_takes_precedence(self):
+        """Keep only the narrower path when the mask also includes its parent."""
+        nb = self.build_notebook()
+        nb.metadata = {"a": {"b": {"c": 1, "d": 2}}}
+        preprocessor = self.build_preprocessor(
+            preserve_nb_metadata_mask=[("a", "b"), ("a", "b", "c")]
+        )
+        nb, _ = preprocessor(nb, self.build_resources())
+        assert nb.metadata == {"a": {"b": {"c": 1}}}
+
     def test_nested_cell_tuple_metadata(self):
         """Test the output of the ClearMetadataPreprocessor"""
         nb = self.build_notebook()
