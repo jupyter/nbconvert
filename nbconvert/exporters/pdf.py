@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -181,6 +182,17 @@ class PDFExporter(LatexExporter):
 
     def from_notebook_node(self, nb, resources=None, **kw):
         """Convert from notebook node."""
+        # TeX collapses runs of spaces in a path, so extracted images whose
+        # directory or file name contains two adjacent spaces cannot be found
+        # by \includegraphics. They only live in the temporary build directory,
+        # so use space-collapsed names for them and restore the originals after.
+        original_names = {}
+        if resources:
+            for key in ("unique_key", "output_files_dir"):
+                value = resources.get(key)
+                if isinstance(value, str) and re.search(r"\s{2,}", value):
+                    original_names[key] = value
+                    resources[key] = re.sub(r"\s{2,}", " ", value)
         latex, resources = super().from_notebook_node(nb, resources=resources, **kw)
         # set texinputs directory, so that local files will be found
         if resources and resources.get("metadata", {}).get("path"):
@@ -212,5 +224,6 @@ class PDFExporter(LatexExporter):
         # so we don't claim to be a multi-file export.
         resources.pop("outputs", None)
         resources.pop("attachments", None)
+        resources.update(original_names)
 
         return pdf_data, resources

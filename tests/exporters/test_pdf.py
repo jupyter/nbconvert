@@ -102,6 +102,24 @@ class TestPDF(ExportersTestsBase):
         (output, _resources) = exporter.from_notebook_node(v4.new_notebook())
         assert len(output) > 0
 
+    @onlyif_cmds_exist("xelatex")
+    def test_adjacent_spaces_in_notebook_name(self):
+        """Extracted images are found when the notebook name has adjacent spaces."""
+        png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+        output = v4.new_output("display_data", data={"image/png": png, "text/plain": "<img>"})
+        nb = v4.new_notebook(cells=[v4.new_code_cell("1", outputs=[output])])
+        resources = {
+            "unique_key": "double  space",
+            "output_files_dir": "double  space_files",
+        }
+        (pdf, resources) = self.exporter_class(latex_count=1).from_notebook_node(  # type:ignore
+            nb, resources=resources
+        )
+        assert pdf.startswith(b"%PDF")
+        # the caller names its own files after these, so they must be unchanged
+        assert resources["unique_key"] == "double  space"
+        assert resources["output_files_dir"] == "double  space_files"
+
     @onlyif_cmds_exist("xelatex", "pandoc")
     def test_texinputs(self):
         """
