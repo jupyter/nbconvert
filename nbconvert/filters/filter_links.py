@@ -6,6 +6,8 @@ import re
 
 from pandocfilters import RawInline, applyJSONFilters, stringify  # type:ignore[import-untyped]
 
+from .latex import escape_latex
+
 
 def resolve_references(source):
     """
@@ -35,7 +37,7 @@ def resolve_one_reference(key, val, fmt, meta):
             # pandoc automatically makes labels for headings.
             label = m.group(1).lower()
             label = re.sub(r"[^\w-]+", "", label)  # Strip HTML entities
-            text = re.sub(r"_", r"\_", text)  # Escape underscores in display text
+            text = escape_latex(text)  # Escape LaTeX specials in display text
             return RawInline("tex", rf"\hyperref[{label}]{{{text}}}")
     return None
     # Other elements will be returned unchanged.
