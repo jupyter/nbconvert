@@ -139,6 +139,18 @@ class TestStrings(TestsBase):
         for test in tests:
             self._try_files_prefix(test[0], test[1])
 
+    def test_strip_files_prefix_attribute_spacing(self):
+        html = '<img src = "/files/plot.png">'
+        self.assertEqual(strip_files_prefix(html), '<img src = "plot.png">')
+
+    def test_strip_files_prefix_attribute_case(self):
+        html = "<a HREF='files/report.html'>Report</a>"
+        self.assertEqual(strip_files_prefix(html), "<a HREF='report.html'>Report</a>")
+
+    def test_strip_files_prefix_unrelated_attributes(self):
+        html = '<img data-src="files/preview.png" src="Files/plot.png">'
+        self.assertEqual(strip_files_prefix(html), html)
+
     def _try_files_prefix(self, test, result):
         self.assertEqual(strip_files_prefix(test), result)
 
