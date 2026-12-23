@@ -3,6 +3,8 @@
 # Copyright (c) IPython Development Team.
 # Distributed under the terms of the Modified BSD License.
 
+import pytest
+from bs4 import BeautifulSoup
 from nbformat import v4 as nbformat
 
 from nbconvert.exporters.slides import SlidesExporter, _RevealMetadataPreprocessor
@@ -96,3 +98,51 @@ class TestSlidesExporter(ExportersTestsBase):
         assert 'data-background-video="video.mp4"' in output
         assert "<script>alert('slideshow data key')</script>" not in output
         assert "onmouseover" not in output
+
+
+def test_mermaid_waits_for_slide_layout():
+    """A diagram on a hidden slide must be measured only after it has a layout."""
+    playwright = pytest.importorskip("playwright.sync_api")
+    nb = nbformat.new_notebook(
+        cells=[nbformat.new_markdown_cell("```mermaid\ngraph LR\nA --> B\n```")]
+    )
+    exporter = SlidesExporter()
+    output, _ = exporter.from_notebook_node(nb)
+    doc = BeautifulSoup(output, "html.parser")
+    script = doc.find("script", type="module")
+    diagram = doc.select_one(".mermaid")
+
+    # Stand in for Mermaid so the test needs no CDN or Reveal.js.
+    module = """
+        export default {
+            initialize({startOnLoad}) {
+                if (startOnLoad) this.run({nodes: document.querySelectorAll('.mermaid')});
+                window.initialized = true;
+            },
+            async run({nodes}) {
+                for (const el of nodes) el.dataset.measured = el.offsetWidth;
+            }
+        }
+    """
+    with playwright.sync_playwright() as pw:
+        try:
+            browser = pw.chromium.launch()
+        except playwright.Error as e:
+            if "Executable doesn't exist" in str(e):
+                pytest.skip("Playwright Chromium is not installed")
+            raise
+        page = browser.new_page()
+        page.route(
+            exporter.mermaid_js_url,
+            lambda route: route.fulfill(
+                body=module,
+                content_type="text/javascript",
+                headers={"Access-Control-Allow-Origin": "*"},
+            ),
+        )
+        page.set_content(f"<section hidden>{diagram}</section>{script}")
+        page.wait_for_function("window.initialized")
+        assert page.locator(".mermaid").get_attribute("data-measured") is None
+        page.locator("section").evaluate("section => section.hidden = false")
+        page.wait_for_function("document.querySelector('.mermaid').dataset.measured > 0")
+        browser.close()
