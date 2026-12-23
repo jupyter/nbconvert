@@ -197,6 +197,7 @@ override this.-=))
     % Math Jax compatibility definitions
     \def\gt{>}
     \def\lt{<}
+    \AtBeginDocument{\providecommand{\degree}{\mbox{\textdegree}}}
     \let\Oldtex\TeX
     \let\Oldlatex\LaTeX
     \renewcommand{\TeX}{\textrm{\Oldtex}}
