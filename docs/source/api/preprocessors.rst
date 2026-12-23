@@ -52,6 +52,14 @@ Removing/Manipulating cells, inputs, and outputs
 
 .. autoclass:: RegexRemovePreprocessor
 
+.. autoclass:: nbconvert.preprocessors.sanitize.SanitizeHTML
+
+    This preprocessor sanitizes the source of Markdown and raw cells.
+    For code cell outputs, it keeps MIME types in ``safe_output_keys`` unchanged,
+    sanitizes those in ``sanitized_output_types`` (by default, ``text/html`` and
+    ``text/markdown``), and removes other MIME types. Stream and error outputs
+    are left unchanged.
+
 .. autoclass:: TagRemovePreprocessor
 
 Executing Notebooks
