@@ -37,6 +37,21 @@ class TestHTMLExporter(ExportersTestsBase):
         (output, _resources) = HTMLExporter().from_filename(self._get_notebook())
         assert len(output) > 0
 
+    def test_repeated_heading_anchors(self):
+        """Repeated headings should link to themselves across Markdown cells."""
+        nb = v4.new_notebook(
+            cells=[
+                v4.new_markdown_cell("# Part 1\n\n## Usage"),
+                v4.new_markdown_cell("# Part 2\n\n## Usage\n\n## Usage-1\n\n## Usage"),
+            ]
+        )
+        html, _ = HTMLExporter(template_name="basic").from_notebook_node(nb)
+        soup = BeautifulSoup(html, "html.parser")
+        headings = soup.select("h2")
+        assert [h["id"] for h in headings] == ["Usage", "Usage-2", "Usage-1", "Usage-3"]
+        for heading in headings:
+            assert heading.select_one("a.anchor-link")["href"] == "#" + heading["id"]
+
     def test_export_classic(self):
         """
         Can a HTMLExporter export using the 'classic' template?

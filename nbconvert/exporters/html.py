@@ -33,6 +33,30 @@ from nbconvert.utils.iso639_1 import iso639_1
 from .templateexporter import TemplateExporter
 
 
+def _deduplicate_heading_anchors(soup: BeautifulSoup) -> None:
+    """Keep the first heading link and avoid IDs used anywhere in the notebook."""
+    reserved = {tag["id"] for tag in soup.find_all(id=True)}
+    next_suffix: dict[str, int] = {}
+    for link in soup.select("a.anchor-link[href]"):
+        heading = link.parent
+        if heading is None or heading.name not in {"h1", "h2", "h3", "h4", "h5", "h6"}:
+            continue
+        base = heading.get("id")
+        if not isinstance(base, str) or not base or link["href"] != f"#{base}":
+            continue
+        if base not in next_suffix:
+            next_suffix[base] = 1
+            continue
+        suffix = next_suffix[base]
+        while f"{base}-{suffix}" in reserved:
+            suffix += 1
+        unique = f"{base}-{suffix}"
+        reserved.add(unique)
+        next_suffix[base] = suffix + 1
+        heading["id"] = unique
+        link["href"] = f"#{unique}"
+
+
 def find_lab_theme(theme_name):
     """
     Find a JupyterLab theme location by name.
@@ -285,6 +309,8 @@ class HTMLExporter(TemplateExporter):
         self.register_filter("filter_data_type", filter_data_type)
         html, resources = super().from_notebook_node(nb, resources, **kw)
         soup = BeautifulSoup(html, features="html.parser")
+        if not self.exclude_anchor_links:
+            _deduplicate_heading_anchors(soup)
         # Add image's alternative text
         missing_alt = 0
         for elem in soup.select("img:not([alt])"):
