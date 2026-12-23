@@ -35,7 +35,20 @@
 {%- block html_head_js_mermaidjs -%}
 <script type="module">
   import mermaid from '{{ resources.mermaid_js_url }}';
-  mermaid.initialize({ startOnLoad: true });
+  // Reveal hides distant slides. Mermaid needs a layout to measure each diagram.
+  if (mermaid.run && window.ResizeObserver) {
+    mermaid.initialize({ startOnLoad: false });
+    const observer = new ResizeObserver(entries => {
+      const nodes = entries.filter(entry => entry.contentRect.width > 0).map(entry => entry.target);
+      if (nodes.length) {
+        nodes.forEach(node => observer.unobserve(node));
+        mermaid.run({ nodes }).catch(console.error);
+      }
+    });
+    document.querySelectorAll('.mermaid').forEach(node => observer.observe(node));
+  } else {
+    mermaid.initialize({ startOnLoad: true });
+  }
 </script>
 {%- endblock html_head_js_mermaidjs -%}
 {%- endblock html_head_js -%}
