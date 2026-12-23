@@ -46,6 +46,16 @@ class TestPDF(ExportersTestsBase):
             # all temporary file should be cleaned up
             assert {file_name} == set(os.listdir(td))
 
+    @onlyif_cmds_exist("xelatex", "pandoc")
+    def test_degree_in_markdown(self):
+        """A degree command in Markdown should compile both alone and in math."""
+        nb = v4.new_notebook(
+            cells=[v4.new_markdown_cell(r"\degree"), v4.new_markdown_cell(r"$25\degree$")]
+        )
+        exporter = self.exporter_class(latex_count=1)  # type:ignore
+        output, _ = exporter.from_notebook_node(nb)
+        assert output.startswith(b"%PDF-")
+
     @onlyif_cmds_exist("xelatex")
     def test_captionless_pandoc_table(self):
         """
