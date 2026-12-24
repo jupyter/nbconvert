@@ -109,6 +109,10 @@ $1 < 2$ is true, but $3 > 4$ is false
 
 1 < 2 it is even worse if it is alone in a line.
 """,
+    # A later tag of the same name must not be read as the citation's end
+    r"""Foo <span data-cite=asdf>Text</span> bar <span>plain</span> baz""": r"""Foo \cite{asdf} bar <span>plain</span> baz""",
+    r"""<p><span data-cite=asdf>Text</span> mid <span>plain</span> end</p>""": r"""<p>\cite{asdf} mid <span>plain</span> end</p>""",
+    r"""<cite data-cite=a>A</cite> then <cite>plain</cite> tail""": r"""\cite{a} then <cite>plain</cite> tail""",
 }
 
 
