@@ -247,7 +247,8 @@ i.e. the $i^{th}$""",
     @skipUnless(MISTUNE_V3, "Only the Mistune 3 parsers are guarded")
     def test_markdown2html_math_unclosed_is_not_quadratic(self):
         """Many unclosed opening delimiters took about a minute"""
-        for opener in (r"\\(", r"\\[", r"\begin{a}", "\\begin{a}\n"):
+        # Mistune 3.0 itself takes quadratic time on many "[" or many lines, so these are left out
+        for opener in (r"\\(", r"\begin{a}"):
             with self.subTest(opener=opener):
                 start = time.process_time()
                 markdown2html(opener * 32_000)
