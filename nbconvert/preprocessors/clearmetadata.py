@@ -7,6 +7,10 @@ from traitlets import Bool, Set
 
 from .base import Preprocessor
 
+# A mask as a tree of keys: each key maps to the keys preserved below it, or
+# to None when the whole value is preserved.
+MaskTree = dict[str, "MaskTree | None"]
+
 
 class ClearMetadataPreprocessor(Preprocessor):
     """
@@ -70,14 +74,14 @@ class ClearMetadataPreprocessor(Preprocessor):
                 paths.append(tuple(path))
         return paths
 
-    def mask_tree(self, mask):
+    def mask_tree(self, mask) -> MaskTree:
         """Get the mask as a tree of keys.
 
         Each key maps to the tree of the keys preserved below it, or to
         ``None`` when the whole value is preserved. Sibling keys under the
         same parent are all kept, and a key preserved whole stays whole.
         """
-        tree = {}
+        tree: MaskTree = {}
         for path in self.mask_paths(mask):
             node = tree
             for key in path[:-1]:
@@ -93,7 +97,7 @@ class ClearMetadataPreprocessor(Preprocessor):
         """Get the nested filter for items given a mask."""
         return self._filter_items(items, self.mask_tree(mask))
 
-    def _filter_items(self, items, tree):
+    def _filter_items(self, items, tree: MaskTree):
         """Filter items against a mask tree."""
         for k, v in items:
             if k not in tree:
