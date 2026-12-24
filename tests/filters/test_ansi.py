@@ -27,6 +27,13 @@ class TestAnsi(TestsBase):
         for inval, outval in correct_outputs.items():
             self.assertEqual(outval, strip_ansi(inval))
 
+    def test_incomplete_extended_color(self):
+        """An extended color without a mode should leave the text intact."""
+        for convert in (ansi2html, ansi2latex):
+            for code in (38, 48):
+                with self.subTest(convert=convert.__name__, code=code):
+                    self.assertEqual(convert(f"before\x1b[{code}mafter"), "beforeafter")
+
     def test_ansi2html(self):
         """ansi2html test"""
         correct_outputs = {
