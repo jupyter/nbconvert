@@ -125,6 +125,81 @@ class TestClearMetadata(PreprocessorTestsBase):
         assert nb.cells[0].metadata == {"test_nested": {"test_keep": "keep"}}
         assert not nb.metadata
 
+    def test_sibling_nested_notebook_metadata(self):
+        """Sibling keys under the same parent are all preserved"""
+        nb = self.build_notebook()
+        nb.metadata = {
+            "language_info": {"name": "python", "version": "3.12", "file_extension": ".py"},
+            "kernelspec": {"name": "python3"},
+        }
+        res = self.build_resources()
+        preprocessor = self.build_preprocessor(
+            preserve_nb_metadata_mask={
+                ("language_info", "name"),
+                ("language_info", "version"),
+            }
+        )
+        nb, res = preprocessor(nb, res)
+
+        assert nb.metadata == {"language_info": {"name": "python", "version": "3.12"}}
+
+    def test_two_level_nested_notebook_metadata(self):
+        """A two level mask keeps the named keys and clears their siblings"""
+        nb = self.build_notebook()
+        nb.metadata = {
+            "language_info": {"name": "python", "version": "3.12"},
+            "kernelspec": {"name": "python3", "language": "python"},
+        }
+        res = self.build_resources()
+        preprocessor = self.build_preprocessor(
+            preserve_nb_metadata_mask={
+                ("language_info", "name"),
+                ("kernelspec", "language"),
+            }
+        )
+        nb, res = preprocessor(nb, res)
+
+        assert nb.metadata == {
+            "language_info": {"name": "python"},
+            "kernelspec": {"language": "python"},
+        }
+
+    def test_three_level_nested_notebook_metadata(self):
+        """A three level mask does not keep the siblings of the deepest key"""
+        nb = self.build_notebook()
+        nb.metadata = {"a": {"b": {"c": 1, "d": 2}, "e": 3}, "other": 4}
+        res = self.build_resources()
+        preprocessor = self.build_preprocessor(preserve_nb_metadata_mask={("a", "b", "c")})
+        nb, res = preprocessor(nb, res)
+
+        assert nb.metadata == {"a": {"b": {"c": 1}}}
+
+    def test_four_level_nested_notebook_metadata(self):
+        """Masks of any depth are handled the same way"""
+        nb = self.build_notebook()
+        nb.metadata = {"a": {"b": {"c": {"d": 1, "e": 2}, "f": 3}}}
+        res = self.build_resources()
+        preprocessor = self.build_preprocessor(preserve_nb_metadata_mask={("a", "b", "c", "d")})
+        nb, res = preprocessor(nb, res)
+
+        assert nb.metadata == {"a": {"b": {"c": {"d": 1}}}}
+
+    def test_sibling_nested_cell_metadata(self):
+        """The same sibling handling applies to cell metadata"""
+        nb = self.build_notebook()
+        nb.cells[0].metadata = {"nested": {"keep_one": 1, "keep_two": 2, "drop": 3}}
+        res = self.build_resources()
+        preprocessor = self.build_preprocessor(
+            preserve_cell_metadata_mask={
+                ("nested", "keep_one"),
+                ("nested", "keep_two"),
+            },
+            preserve_nb_metadata_mask=set(),
+        )
+        nb, res = preprocessor(nb, res)
+
+        assert nb.cells[0].metadata == {"nested": {"keep_one": 1, "keep_two": 2}}
+
     def test_selective_notebook_metadata(self):
         """Test the output of the ClearMetadataPreprocessor"""
         nb = self.build_notebook()

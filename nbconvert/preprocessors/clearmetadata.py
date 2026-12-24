@@ -46,30 +46,63 @@ class ClearMetadataPreprocessor(Preprocessor):
             return None
         return mask_key[0]
 
-    def current_mask(self, mask):
-        """Get the current mask for a mask."""
-        return {self.current_key(k) for k in mask if self.current_key(k) is not None}
+    def mask_paths(self, mask):
+        """Get the key paths of a mask.
 
-    def nested_masks(self, mask):
-        """Get the nested masks for a mask."""
-        return {
-            self.current_key(k[0]): k[1:]
-            for k in mask
-            if k and not isinstance(k, str) and len(k) > 1
-        }
+        A mask entry is a key or a nested sequence of keys, so
+        ``("a", "b")`` and ``("a", ("b",))`` both mean "keep ``b`` under
+        ``a``". Entries are flattened into tuples of keys so that masks of
+        any depth can be handled the same way.
+        """
+        paths = []
+        for entry in mask:
+            path = []
+            current = entry
+            while True:
+                key = self.current_key(current)
+                if key is not None:
+                    path.append(key)
+                if isinstance(current, str) or len(current) < 2:
+                    break
+                rest = current[1:]
+                current = rest[0] if len(rest) == 1 else rest
+            if path:
+                paths.append(tuple(path))
+        return paths
+
+    def mask_tree(self, mask):
+        """Get the mask as a tree of keys.
+
+        Each key maps to the tree of the keys preserved below it, or to
+        ``None`` when the whole value is preserved. Sibling keys under the
+        same parent are all kept, and a key preserved whole stays whole.
+        """
+        tree = {}
+        for path in self.mask_paths(mask):
+            node = tree
+            for key in path[:-1]:
+                child = node.get(key)
+                if not isinstance(child, dict):
+                    child = {}
+                    node[key] = child
+                node = child
+            node.setdefault(path[-1], None)
+        return tree
 
     def nested_filter(self, items, mask):
         """Get the nested filter for items given a mask."""
-        keep_current = self.current_mask(mask)
-        keep_nested_lookup = self.nested_masks(mask)
+        return self._filter_items(items, self.mask_tree(mask))
+
+    def _filter_items(self, items, tree):
+        """Filter items against a mask tree."""
         for k, v in items:
-            keep_nested = keep_nested_lookup.get(k)
-            if k in keep_current:
-                if keep_nested is not None:
-                    if isinstance(v, dict):
-                        yield k, dict(self.nested_filter(v.items(), keep_nested))
-                else:
-                    yield k, v
+            if k not in tree:
+                continue
+            subtree = tree[k]
+            if subtree is None:
+                yield k, v
+            elif isinstance(v, dict):
+                yield k, dict(self._filter_items(v.items(), subtree))
 
     def preprocess_cell(self, cell, resources, cell_index):
         """
