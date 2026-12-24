@@ -108,9 +108,7 @@ class CitationParser(HTMLParser):
                 self.citelist[-1].append(pos + len(tag) + 3)
                 # the citation is complete: stop matching its tag name, or a
                 # later tag of the same name would be read as its end
-                self.opentags = 0
                 self.citetag = None
-                return
             self.opentags -= 1  # type:ignore[operator]
 
     def feed(self, data):
