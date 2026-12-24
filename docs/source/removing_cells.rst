@@ -54,11 +54,17 @@ we demonstrate using the nbconvert Python API.
    with open("your-output-file-name.html", "w") as f:
        f.write(output[0])
 
-This additional example demonstrates using the CLI to remove cells with a certain cell tag
+With ``remove_input_tags``, the default HTML template hides the tagged input
+but keeps its output. Exporting to another notebook (``--to notebook``) keeps
+the cell source: the tag tells a template not to render the input, rather
+than clearing the source in the notebook.
+
+To remove an entire tagged cell, including its outputs, from the exported
+notebook, use ``remove_cell_tags`` instead:
 
 .. code-block:: sh
 
-   jupyter nbconvert mynotebook.ipynb --TagRemovePreprocessor.enabled=True --TagRemovePreprocessor.remove_cell_tags remove_cell
+   jupyter nbconvert mynotebook.ipynb --to notebook --TagRemovePreprocessor.enabled=True --TagRemovePreprocessor.remove_cell_tags remove_cell
 
 Removing cells using Regular Expressions on cell content
 --------------------------------------------------------
