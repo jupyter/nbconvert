@@ -4,13 +4,16 @@
 # Distributed under the terms of the Modified BSD License.
 
 import re
+import time
 from copy import copy
 from functools import partial
 from html import unescape
+from unittest import skipUnless
 
 from jinja2 import Environment
 
 from nbconvert.filters.markdown import markdown2html
+from nbconvert.filters.markdown_mistune import MISTUNE_V3
 from nbconvert.filters.pandoc import convert_pandoc
 from tests.base import TestsBase
 from tests.testutils import onlyif_cmds_exist
@@ -223,6 +226,32 @@ i.e. the $i^{th}$""",
         for case in cases:
             s = markdown2html(case)
             self.assertIn(case, unescape(s))
+
+    @skipUnless(MISTUNE_V3, "Only the Mistune 3 parsers are guarded")
+    def test_markdown2html_math_unclosed(self):
+        """An opening delimiter without its closing one is text, and hides no other math"""
+        cases = [
+            (r"\\( a \\[ *b* \\]", r"<p>\( a $$ *b* $$</p>"),
+            (r"\\( *a* \\) \\( *b*", r"<p>$ *a* $ \( <em>b</em></p>"),
+            (r"\\( *a* \\\)", r"<p>\( <em>a</em> \)</p>"),
+            (
+                r"\begin{a} *x* \begin{b} *y* \end{b}",
+                r"<p>\begin{a} <em>x</em> \begin{b} *y* \end{b}</p>",
+            ),
+            (r"\begin{a} *x* \end{b}", r"<p>\begin{a} <em>x</em> \end{b}</p>"),
+        ]
+        for source, expected in cases:
+            with self.subTest(source=source):
+                self.assertEqual(markdown2html(source).replace("\n", ""), expected)
+
+    @skipUnless(MISTUNE_V3, "Only the Mistune 3 parsers are guarded")
+    def test_markdown2html_math_unclosed_is_not_quadratic(self):
+        """Many unclosed opening delimiters took about a minute"""
+        for opener in (r"\\(", r"\\[", r"\begin{a}", "\\begin{a}\n"):
+            with self.subTest(opener=opener):
+                start = time.process_time()
+                markdown2html(opener * 32_000)
+                self.assertLess(time.process_time() - start, 15)
 
     @onlyif_cmds_exist("pandoc")
     def test_markdown2rst(self):

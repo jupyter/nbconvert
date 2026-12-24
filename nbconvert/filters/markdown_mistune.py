@@ -8,9 +8,11 @@ Used from markdown.py
 import base64
 import mimetypes
 import os
-from collections.abc import Iterable
+import re
+from collections.abc import Iterable, Mapping
+from functools import lru_cache
 from html import escape
-from re import Match
+from re import Match, Pattern
 from typing import TYPE_CHECKING, Any, ClassVar, Protocol
 
 import bs4  # type: ignore[import-not-found]
@@ -50,8 +52,6 @@ try:  # for Mistune >= 3.0
     MISTUNE_V3_ATX = "atx_heading" in BlockParser.SPECIFICATION
 
 except ImportError:  # for Mistune >= 2.0
-    import re
-
     from mistune import (  # type: ignore[attr-defined]
         PLUGINS,
         BlockParser,
@@ -83,7 +83,90 @@ def _dotall(pattern: str) -> str:
 
 if MISTUNE_V3:  # Parsers for Mistune >= 3.0.0
 
-    class MathBlockParser(BlockParser):
+    class _MathPattern:
+        r"""The pattern of a list of Mistune rules, without the cost of unclosed math.
+
+        A math rule such as ``\\\\\((.*?)\\\\\)`` reads up to the end of the source each time it
+        meets an opening delimiter that is never closed, so many of them take quadratic
+        time. This finds the opening delimiters only, and runs the complete rule just for
+        those that have a closing delimiter after them. It matches the same text as the
+        pattern that joins the complete rules.
+        """
+
+        def __init__(
+            self,
+            rules: Iterable[str],
+            specification: Mapping[str, str],
+            openers: Mapping[str, str],
+            closer: str,
+            flags: int,
+        ) -> None:
+            def join(names: Iterable[str], spec: Mapping[str, str]) -> Pattern[str]:
+                return re.compile("|".join(f"(?P<{n}>{spec[n]})" for n in names), flags)
+
+            rules = list(rules)
+            others = [name for name in rules if name not in openers]
+            self._search = join(rules, {**specification, **openers})
+            self._math = {name: join([name], specification) for name in rules if name in openers}
+            self._others = join(others, specification) if others else None
+            self._closer = re.compile(closer)
+            # Mistune goes back and forth between a source and the ones nested in it
+            self._last_closers = lru_cache(maxsize=32)(self._find_last_closers)
+
+        def _find_last_closers(self, src: str) -> dict[str, int]:
+            """Map each closing delimiter to the position of its last occurrence."""
+            return {m[0]: m.start() for m in self._closer.finditer(src)}
+
+        def _complete(self, m: Match[str], src: str) -> Match[str] | None:
+            """Turn the match of an opening delimiter into the match of a complete rule."""
+            math = self._math.get(m.lastgroup or "")
+            if math is None or m[0].startswith("$"):
+                return m
+            closer = m[0].replace(r"\begin", r"\end").translate({ord("["): "]", ord("("): ")"})
+            if self._last_closers(src).get(closer, -1) >= m.end():
+                return math.match(src, m.start())
+            return self._others.match(src, m.start()) if self._others else None
+
+        def match(self, src: str, pos: int = 0) -> Match[str] | None:
+            """Like ``re.Pattern.match``."""
+            m = self._search.match(src, pos)
+            return self._complete(m, src) if m else None
+
+        def search(self, src: str, pos: int = 0) -> Match[str] | None:
+            """Like ``re.Pattern.search``."""
+            while m := self._search.search(src, pos):
+                if complete := self._complete(m, src):
+                    return complete
+                pos = m.start() + 1
+            return None
+
+    class _MathParserMixin:
+        """Uses `_MathPattern` for the rules that are listed in `MATH_OPENERS`."""
+
+        # The start of the rules that look for a closing delimiter. The delimiter ``$$`` can
+        # stay complete: it is closed by the next one, so at most the last one is unclosed.
+        MATH_OPENERS: ClassVar[dict[str, str]] = {}
+        # The closing delimiters of these rules
+        MATH_CLOSER: ClassVar[str] = ""
+
+        def compile_sc(self, rules: list[str] | None = None) -> Any:
+            """Compile the rules, see `_MathPattern`."""
+            sc = super().compile_sc(rules)  # type: ignore[misc]
+            names = self.rules if rules is None else rules  # type: ignore[attr-defined]
+            if not any(name in self.MATH_OPENERS for name in names):
+                return sc
+            cache = self.__dict__.setdefault("_math_patterns", {})
+            if sc not in cache:
+                cache[sc] = _MathPattern(
+                    names,
+                    self.specification,  # type: ignore[attr-defined]
+                    self.MATH_OPENERS,
+                    self.MATH_CLOSER,
+                    sc.flags,
+                )
+            return cache[sc]
+
+    class MathBlockParser(_MathParserMixin, BlockParser):
         """This acts as a pass-through to the MathInlineParser. It is needed in
         order to avoid other block level rules splitting math sections apart.
 
@@ -117,6 +200,12 @@ if MISTUNE_V3:  # Parsers for Mistune >= 3.0.0
             "multiline_math": MULTILINE_MATH,
         }
 
+        MATH_OPENERS = {
+            "multiline_math": _dotall(r"(?<!\\)[$]{2}.*?(?<!\\)[$]{2}")
+            + r"|\\\\\[|\\begin\{[a-z]*\*?\}"
+        }
+        MATH_CLOSER = r"\\\\\]|\\end\{[a-z]*\*?\}"
+
         # Multiline math must be searched before other rules
         DEFAULT_RULES: ClassVar[Iterable[str]] = ("multiline_math", *BlockParser.DEFAULT_RULES)  # type: ignore[assignment]
 
@@ -126,7 +215,7 @@ if MISTUNE_V3:  # Parsers for Mistune >= 3.0.0
             state.add_paragraph(matched_text)
             return m.end()
 
-    class MathInlineParser(InlineParser):
+    class MathInlineParser(_MathParserMixin, InlineParser):
         r"""This interprets the content of LaTeX style math objects.
 
         In particular this grabs ``$$...$$``, ``\\[...\\]``, ``\\(...\\)``, ``$...$``,
@@ -158,6 +247,13 @@ if MISTUNE_V3:  # Parsers for Mistune >= 3.0.0
             "inline_math_latex": INLINE_MATH_LATEX,
             "latex_environment": LATEX_ENVIRONMENT,
         }
+
+        MATH_OPENERS = {
+            "block_math_latex": r"(?<!\\)\\\\\[",
+            "inline_math_latex": r"(?<!\\)\\\\\(",
+            "latex_environment": r"\\begin\{[a-z]*\*?\}",
+        }
+        MATH_CLOSER = r"(?<!\\)\\\\[\])]|\\end\{[a-z]*\*?\}"
 
         # Block math must be matched first, and all math must come before text
         DEFAULT_RULES: ClassVar[Iterable[str]] = (
