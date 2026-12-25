@@ -134,3 +134,77 @@ class TestClearMetadata(PreprocessorTestsBase):
 
         assert not nb.cells[0].metadata
         assert nb.metadata == {"kernelspec": {"language": "python", "name": "python3"}}
+
+    def test_nested_sibling_metadata(self):
+        """Multiple sibling nested keys under the same parent are all preserved."""
+        nb = self.build_notebook()
+        res = self.build_resources()
+        preprocessor = self.build_preprocessor(
+            preserve_nb_metadata_mask=[
+                ("language_info", "name"),
+                ("language_info", "version"),
+            ],
+            preserve_cell_metadata_mask=[
+                ("executeTime", "start_time"),
+                ("executeTime", "end_time"),
+            ],
+        )
+        nb, res = preprocessor(nb, res)
+
+        assert nb.metadata == {"language_info": {"name": "python", "version": "3.6.7"}}
+        assert nb.cells[0].metadata == {
+            "executeTime": {"start_time": "09:31:49", "end_time": "09:31:50"}
+        }
+
+    def test_deeply_nested_metadata(self):
+        """3+-level masks strip sibling keys at every level and do not leak keys."""
+        nb = self.build_notebook()
+        nb.metadata["deep"] = {
+            "nested": {"keep": 1, "keep2": 2, "drop": 3},
+            "keep": 999,
+            "other": 4,
+        }
+        res = self.build_resources()
+        preprocessor = self.build_preprocessor(
+            preserve_nb_metadata_mask=[("deep", "nested", "keep")],
+        )
+        nb, res = preprocessor(nb, res)
+
+        assert nb.metadata == {"deep": {"nested": {"keep": 1}}}
+
+    def test_deeply_nested_sibling_metadata(self):
+        """Multiple 3-level and mixed-depth masks sharing prefixes are preserved."""
+        nb = self.build_notebook()
+        nb.metadata["deep"] = {
+            "nested": {"keep": 1, "keep2": 2, "drop": 3},
+            "other": 4,
+            "drop_mid": 5,
+        }
+        res = self.build_resources()
+        preprocessor = self.build_preprocessor(
+            preserve_nb_metadata_mask=[
+                ("deep", "nested", "keep"),
+                ("deep", "nested", "keep2"),
+                ("deep", "other"),
+            ],
+        )
+        nb, res = preprocessor(nb, res)
+
+        assert nb.metadata == {
+            "deep": {"nested": {"keep": 1, "keep2": 2}, "other": 4},
+        }
+
+    def test_whole_and_nested_mask_combined(self):
+        """A whole-key mask takes precedence over a nested mask for the same parent."""
+        nb = self.build_notebook()
+        res = self.build_resources()
+        preprocessor = self.build_preprocessor(
+            preserve_nb_metadata_mask=["language_info", ("language_info", "name")],
+            preserve_cell_metadata_mask=[("test_nested",), ("test_nested", "test_keep")],
+        )
+        nb, res = preprocessor(nb, res)
+
+        assert nb.metadata == {"language_info": {"name": "python", "version": "3.6.7"}}
+        assert nb.cells[0].metadata == {
+            "test_nested": {"test_keep": "keep", "test_filtered": "filter"}
+        }

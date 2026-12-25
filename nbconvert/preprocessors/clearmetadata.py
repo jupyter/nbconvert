@@ -3,6 +3,8 @@
 # Copyright (c) IPython Development Team.
 # Distributed under the terms of the Modified BSD License.
 
+from typing import Any
+
 from traitlets import Bool, Set
 
 from .base import Preprocessor
@@ -52,20 +54,29 @@ class ClearMetadataPreprocessor(Preprocessor):
 
     def nested_masks(self, mask):
         """Get the nested masks for a mask."""
-        return {
-            self.current_key(k[0]): k[1:]
-            for k in mask
-            if k and not isinstance(k, str) and len(k) > 1
-        }
+        nested: dict[Any, set[Any]] = {}
+        for k in mask:
+            if k and not isinstance(k, str) and len(k) > 1:
+                parent = self.current_key(k[0])
+                if parent is None:
+                    continue
+                submask = k[1:]
+                while len(submask) == 1 and isinstance(submask[0], tuple):
+                    submask = submask[0]
+                nested.setdefault(parent, set()).add(tuple(submask))
+        return nested
 
     def nested_filter(self, items, mask):
         """Get the nested filter for items given a mask."""
         keep_current = self.current_mask(mask)
+        keep_whole = {
+            self.current_key(k) for k in mask if isinstance(k, str) or (k and len(k) == 1)
+        }
         keep_nested_lookup = self.nested_masks(mask)
         for k, v in items:
-            keep_nested = keep_nested_lookup.get(k)
             if k in keep_current:
-                if keep_nested is not None:
+                keep_nested = keep_nested_lookup.get(k)
+                if keep_nested is not None and k not in keep_whole:
                     if isinstance(v, dict):
                         yield k, dict(self.nested_filter(v.items(), keep_nested))
                 else:
