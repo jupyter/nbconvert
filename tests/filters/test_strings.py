@@ -20,6 +20,7 @@ from nbconvert.filters.strings import (
     add_anchor,
     add_prompts,
     ascii_only,
+    clean_html,
     comment_lines,
     get_lines,
     html2text,
@@ -204,3 +205,20 @@ class TestStrings(TestsBase):
         ]
         for test in tests:
             self.assertEqual(test[1], ascii_only(test[0]))
+
+    def test_clean_html_keeps_markdown_and_tables(self):
+        """Tags produced by Markdown and pandas are kept"""
+        for html in [
+            '<h1 id="a">A</h1><h6>B</h6>',
+            "<p>one<br>two <del>three</del></p><hr>",
+            '<p><img src="plot.png" alt="plot" title="t"></p>',
+            '<table><thead><tr><th colspan="2">a</th></tr></thead></table>',
+            '<table><tbody><tr><th rowspan="2">b</th><td>1</td></tr></tbody></table>',
+        ]:
+            assert clean_html(html) == html
+
+    def test_clean_html_drops_unsafe_content(self):
+        assert clean_html("<style>p {color: red}</style><p>a</p>") == "<p>a</p>"
+        assert "<script" not in clean_html("<p><script>alert(1)</script></p>")
+        assert clean_html('<img src="x.png" onerror="alert(1)">') == '<img src="x.png">'
+        assert "javascript" not in clean_html('<img src="javascript:alert(1)">')
