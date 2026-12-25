@@ -52,3 +52,35 @@ class TestLatex(PreprocessorTestsBase):
 
         # Verify that the style was in fact changed
         assert style_defs != default_defs
+
+    def test_secnumdepth_and_toc_default_unset(self):
+        """By default secnumdepth and toc are None and do not add latex metadata."""
+        nb = self.build_notebook()
+        res = self.build_resources()
+        preprocessor = self.build_preprocessor()
+        nb, _res = preprocessor(nb, res)
+
+        assert "latex" not in nb.metadata
+
+    def test_secnumdepth_and_toc_set_metadata(self):
+        """Setting secnumdepth and toc populates nb.metadata['latex']."""
+        nb = self.build_notebook()
+        nb.metadata["latex"] = {"existing": "value"}
+        res = self.build_resources()
+        preprocessor = self.build_preprocessor()
+        preprocessor.secnumdepth = 0
+        preprocessor.toc = True
+        nb, _res = preprocessor(nb, res)
+
+        assert nb.metadata["latex"] == {"existing": "value", "secnumdepth": 0, "toc": True}
+
+    def test_secnumdepth_negative_and_toc_false(self):
+        """Negative secnumdepth and toc=False are stored explicitly."""
+        nb = self.build_notebook()
+        res = self.build_resources()
+        preprocessor = self.build_preprocessor()
+        preprocessor.secnumdepth = -1
+        preprocessor.toc = False
+        nb, _res = preprocessor(nb, res)
+
+        assert nb.metadata["latex"] == {"secnumdepth": -1, "toc": False}

@@ -217,6 +217,11 @@ override this.-=))
     \author{((( nb.metadata.authors | join(', ', attribute='name') )))}
     ((* endif *))
     ((* endblock author *))
+    ((* block secnumdepth *))
+    ((* if (nb.metadata.get('latex') or {}).get('secnumdepth') is not none *))
+    \setcounter{secnumdepth}{((( nb.metadata.latex.secnumdepth )))}
+    ((* endif *))
+    ((* endblock secnumdepth *))
     ((* endblock definitions *))
 
     ((* block commands *))
@@ -242,6 +247,7 @@ override this.-=))
     ((* block predoc *))
     ((* block maketitle *))\maketitle((* endblock maketitle *))
     ((* block abstract *))((* endblock abstract *))
+    ((* block tableofcontents *))((* if (nb.metadata.get('latex') or {}).get('toc') *))\tableofcontents((* endif *))((* endblock tableofcontents *))
     ((* endblock predoc *))
 
     ((( super() )))
