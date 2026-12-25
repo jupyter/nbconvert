@@ -77,10 +77,20 @@ def html2text(element):
     return text
 
 
+_MARKDOWN_TAGS = {"h1", "h2", "h3", "h4", "h5", "h6", "p", "br", "hr", "img", "del"}
+_TABLE_TAGS = {"table", "thead", "tbody", "tr", "th", "td"}
+
 _CLEAN_HTML = Sanitizer(
     Policy(
-        tags=DEFAULT_TAGS | {"div", "pre", "code", "span", "table", "tr", "td"},
-        attributes={**DEFAULT_ATTRIBUTES, "*": frozenset({"class", "id"})},
+        tags=DEFAULT_TAGS | _MARKDOWN_TAGS | _TABLE_TAGS | {"div", "pre", "code", "span"},
+        attributes={
+            **DEFAULT_ATTRIBUTES,
+            "*": frozenset({"class", "id"}),
+            "img": frozenset({"src", "alt", "title"}),
+            "th": frozenset({"colspan", "rowspan"}),
+        },
+        # Escaping would show the CSS of every pandas DataFrame as text.
+        remove_with_content=frozenset({"style"}),
     )
 )
 
