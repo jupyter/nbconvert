@@ -10,7 +10,7 @@ from traitlets.config import Config
 
 from nbconvert.filters.filter_links import resolve_references
 from nbconvert.filters.highlight import Highlight2Latex
-from nbconvert.filters.pandoc import ConvertExplicitlyRelativePaths
+from nbconvert.filters.pandoc import ConvertExplicitlyRelativePaths, ConvertHTMLImages
 
 from .templateexporter import TemplateExporter
 
@@ -88,6 +88,13 @@ class LatexExporter(TemplateExporter):
             ConvertExplicitlyRelativePaths(texinputs=texinputs, parent=self),
         )
         self.register_filter("convert_explicitly_relative_paths", convert_explicitly_relative_paths)
+
+        # Keep images from HTML tags, which pandoc would drop
+        # https://github.com/jupyter/nbconvert/issues/552
+        convert_html_images = self.filters.get(
+            "convert_html_images", ConvertHTMLImages(texinputs=texinputs, parent=self)
+        )
+        self.register_filter("convert_html_images", convert_html_images)
 
         return super().from_notebook_node(nb, resources, **kw)
 

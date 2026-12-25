@@ -14,7 +14,7 @@ from .markdown import (
     markdown2rst,
 )
 from .metadata import get_metadata
-from .pandoc import ConvertExplicitlyRelativePaths, convert_pandoc
+from .pandoc import ConvertExplicitlyRelativePaths, ConvertHTMLImages, convert_pandoc
 from .strings import (
     add_anchor,
     add_prompts,
@@ -36,6 +36,7 @@ from .strings import (
 
 __all__ = [
     "ConvertExplicitlyRelativePaths",
+    "ConvertHTMLImages",
     "DataTypeFilter",
     "Highlight2HTML",
     "Highlight2Latex",

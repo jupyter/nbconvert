@@ -178,6 +178,27 @@ class TestLatexExporter(ExportersTestsBase):
         assert "shape" in output
         assert "evs" in output
 
+    @onlyif_cmds_exist("pandoc")
+    def test_html_images(self):
+        """
+        Are images in <img> tags included, with both latex templates?
+        """
+        nb = v4.new_notebook(
+            cells=[v4.new_markdown_cell('<img src="./im.png">\n\n<img src="../im.png">')]
+        )
+        with self.create_temp_cwd():
+            os.makedirs("sub")
+            for name in ["im.png", "sub/im.png"]:
+                with open(name, "w"):
+                    pass
+            parent = os.getcwd().replace(os.sep, "/")
+            resources = {"metadata": {"path": os.path.abspath("sub")}}
+            for template_file in [None, "report.tex.j2"]:
+                kwargs = {"template_file": template_file} if template_file else {}
+                output, _ = LatexExporter(**kwargs).from_notebook_node(nb, resources)
+                assert "{im.png}" in output
+                assert f"{{{parent}/im.png}}" in output
+
     @onlyif_cmds_exist("pandoc", "inkscape")
     def test_svg(self):
         """
