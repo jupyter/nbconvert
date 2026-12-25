@@ -4,13 +4,16 @@ and related filters
 """
 
 import os
+import re
+from html.parser import HTMLParser
+from urllib.parse import unquote
 
-from pandocfilters import Image, applyJSONFilters  # type:ignore[import-untyped]
+from pandocfilters import Image, Str, applyJSONFilters  # type:ignore[import-untyped]
 
 from nbconvert.utils.base import NbConvertBase
 from nbconvert.utils.pandoc import pandoc
 
-__all__ = ["ConvertExplicitlyRelativePaths", "convert_pandoc"]
+__all__ = ["ConvertExplicitlyRelativePaths", "ConvertHTMLImages", "convert_pandoc"]
 
 
 def convert_pandoc(source, from_format, to_format, extra_args=None):
@@ -79,3 +82,71 @@ class ConvertExplicitlyRelativePaths(NbConvertBase):
             return Image(attr, caption, [filename, typedef])
         # If not image, return "no change"
         return None
+
+
+class _ImgTagParser(HTMLParser):
+    """Collect the attributes of an ``<img>`` tag."""
+
+    attrs: dict[str, str] | None = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "img":
+            self.attrs = {name: value or "" for name, value in attrs}
+
+
+# pandoc drops raw HTML when it writes LaTeX, so images in <img> tags got lost.
+# See https://github.com/jupyter/nbconvert/issues/552
+class ConvertHTMLImages(NbConvertBase):
+    """A converter that turns HTML ``<img>`` tags into pandoc images.
+
+    Only local PNG and JPEG files are converted, because LaTeX stops at an image that
+    it can't find or read. Other images are left out with a warning.
+    """
+
+    extensions = (".png", ".jpg", ".jpeg")
+
+    def __init__(self, texinputs=None, **kwargs):
+        """Initialize the converter."""
+        # texinputs should be the directory of the notebook file
+        self.nb_dir = os.path.abspath(texinputs) if texinputs else ""
+        super().__init__(**kwargs)
+
+    def __call__(self, source):
+        """Invoke the converter."""
+        # Without the directory of the notebook, there is no way to find the images
+        if self.nb_dir:
+            return applyJSONFilters([self.action], source)
+        return source
+
+    def action(self, key, value, frmt, meta):
+        """Perform the action."""
+        if key != "RawInline" or value[0] != "html":
+            return None
+
+        parser = _ImgTagParser()
+        parser.feed(value[1])
+        if parser.attrs is None:
+            return None
+
+        attrs = parser.attrs
+        src = attrs.get("src", "").strip()
+        filename = unquote(src)
+        if not filename.lower().endswith(self.extensions) or not os.path.isfile(
+            os.path.join(self.nb_dir, filename)
+        ):
+            self.log.warning(
+                "Image %.100r in an <img> tag is not a local PNG or JPEG file, leaving it out", src
+            )
+            return None
+
+        alt = [Str(attrs["alt"])] if attrs.get("alt") else []
+        size = [[name, self._size(name, attrs)] for name in ("width", "height")]
+        return Image(["", [], [s for s in size if s[1]]], alt, [src, ""])
+
+    @staticmethod
+    def _size(name, attrs):
+        """Get the width or height of an image, the style wins over the attribute."""
+        style = re.search(
+            rf"(?:^|;)\s*{name}\s*:\s*([^;!]+)", attrs.get("style", ""), re.IGNORECASE
+        )
+        return (style.group(1) if style else attrs.get(name, "")).strip()
