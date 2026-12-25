@@ -329,6 +329,10 @@ The following command::
 will create a copy of :file:`mynotebook.ipynb` in :file:`mynotebook.v3.ipynb`
 in version 3 of the notebook format.
 
+Notebook export does not use templates. If you pass ``--template`` or
+``--template-file`` with ``--to notebook``, nbconvert warns that it will
+ignore the option and continues the conversion.
+
 If you want to convert a notebook in-place, you can specify the output file
 to be the same as the input file::
 
