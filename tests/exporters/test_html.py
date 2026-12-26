@@ -112,6 +112,23 @@ class TestHTMLExporter(ExportersTestsBase):
         (output, _resources) = HTMLExporter(template_name="classic").from_notebook_node(nb)
         self.assertIn("javascript_output", output)
 
+    def test_lab_scrolled_outputs(self):
+        nb = v4.new_notebook(
+            cells=[
+                v4.new_code_cell(
+                    metadata=metadata,
+                    outputs=[v4.new_output("stream", text="line\n" * 50)],
+                )
+                for metadata in ({"scrolled": True}, {"scrolled": False}, {"scrolled": "auto"}, {})
+            ]
+        )
+        html, _ = HTMLExporter(template_name="lab").from_notebook_node(nb)
+        cells = BeautifulSoup(html, "html.parser").select(".jp-CodeCell")
+        self.assertEqual(
+            ["jp-mod-outputsScrolled" in cell["class"] for cell in cells],
+            [True, False, False, False],
+        )
+
     def test_mermaid_output(self):
         nb = v4.new_notebook(
             cells=[
