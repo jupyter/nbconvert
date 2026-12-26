@@ -55,7 +55,10 @@ asciidoc = "nbconvert.exporters:ASCIIDocExporter"
 script = "nbconvert.exporters:ScriptExporter"
 
 [project.optional-dependencies]
-qtpng = ["pyqtwebengine>=5.15"]
+qtpng = [
+    "pyqtwebengine>=5.15",
+    "pyqt5!=5.15.12",  # Segfaults during Qt initialization in both exporters.
+]
 qtpdf = ["nbconvert[qtpng]"]
 webhtml = ["playwright"]
 webpdf = ["playwright"]
