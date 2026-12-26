@@ -107,6 +107,22 @@ class TestNbConvertApp(TestsBase):
                     if "outputs" in cell:
                         assert cell.outputs == []
 
+    def test_ignored_template_options(self):
+        """Warn about ignored CLI options without corrupting notebook output."""
+        with self.create_temp_cwd(["notebook1.ipynb"]):
+            for option in ("--template", "--template-file"):
+                output, err = self.nbconvert(f"--to notebook --stdout {option} unused notebook1")
+                assert f"Ignoring {option}" in err
+                assert nbformat.reads(output, as_version=4).cells
+
+    def test_shared_template_config(self):
+        """Template defaults in a shared config are normal for notebook export."""
+        with self.create_temp_cwd(["notebook1.ipynb"]):
+            with open("shared.py", "w", encoding="utf-8") as f:
+                f.write("c = get_config()\nc.TemplateExporter.template_name = 'lab'\n")
+            _, err = self.nbconvert("--to notebook --config shared.py --stdout notebook1")
+            assert "Ignoring --template" not in err
+
     def test_absolute_template_file(self):
         """--template-file '/path/to/template.tpl'"""
         with self.create_temp_cwd(["notebook*.ipynb"]), TemporaryDirectory() as td:
@@ -128,7 +144,8 @@ class TestNbConvertApp(TestsBase):
             test_output = "success!"
             with open(template, "w") as f:
                 f.write(test_output)
-            self.nbconvert("--log-level 0 notebook2 --to html --template-file %s" % template)
+            _, err = self.nbconvert("notebook2 --to html --template-file %s" % template)
+            assert "Ignoring --template" not in err
             assert os.path.isfile("notebook2.html")
             with open("notebook2.html", encoding="utf8") as f:
                 text = f.read()

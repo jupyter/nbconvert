@@ -591,6 +591,20 @@ class NbConvertApp(JupyterApp):
         cls = get_exporter(self.export_format)
         self.exporter = cls(config=self.config)
 
+        # Shared config files can set template defaults for other export formats.
+        if not isinstance(self.exporter, exporters.TemplateExporter):
+            template_options = self.cli_config.get("TemplateExporter", {})
+            for option, trait in (
+                ("--template", "template_name"),
+                ("--template-file", "template_file"),
+            ):
+                if trait in template_options:
+                    self.log.warning(
+                        "Ignoring %s because the %s exporter does not use templates.",
+                        option,
+                        self.export_format,
+                    )
+
         # strip duplicate extension from output_base, to avoid Basename.ext.ext
         if getattr(self.exporter, "file_extension", False):
             base, ext = os.path.splitext(self.output_base)
