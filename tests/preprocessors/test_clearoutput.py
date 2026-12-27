@@ -19,6 +19,7 @@ class TestClearOutput(PreprocessorTestsBase):
         if "metadata" not in notebook.cells[0]:
             notebook.cells[0].metadata = {}
         notebook.cells[0].metadata["test_field"] = "test_value"
+        notebook.cells[0].metadata["execution"] = {"iopub.execute_input": "2026-01-01T00:00:00Z"}
         return notebook
 
     def build_preprocessor(self):
@@ -43,6 +44,7 @@ class TestClearOutput(PreprocessorTestsBase):
             nb, res = preprocessor(nb, res)
             assert nb.cells[0].outputs == []
             assert nb.cells[0].execution_count is None
+            assert "execution" not in nb.cells[0].metadata
             if "metadata" in nb.cells[0]:
                 for field in preprocessor.remove_metadata_fields:
                     assert field not in nb.cells[0].metadata
