@@ -10,6 +10,7 @@ import sys
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from traitlets import TraitError
 
 from nbconvert.exporters.exporter import Exporter
 from nbconvert.exporters.web_exporter import WebExporter, _run_coroutine
@@ -45,6 +46,31 @@ def monkey_import_notfound(name, globals_ctx=None, locals_ctx=None, fromlist=(),
         msg = "Fake missing"
         raise ModuleNotFoundError(msg)
     return real_import(name, globals=globals_ctx, locals=locals_ctx, fromlist=fromlist, level=level)
+
+
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        ({}, {}),
+        ({"paper_format": "a4"}, {"format": "A4"}),
+        ({"paper_format": "Legal"}, {"format": "Legal"}),
+    ],
+)
+def test_paginated_paper_format(options, expected):
+    page = AsyncMock()
+
+    def run_playwright(html, _postprocess):
+        return asyncio.run(_postprocess(page))
+
+    with patch.object(WebExporter, "run_playwright", side_effect=run_playwright):
+        WebPDFExporter(**options).run_playwright("<html></html>")
+
+    page.pdf.assert_awaited_once_with(print_background=True, **expected)
+
+
+def test_invalid_paper_format():
+    with pytest.raises(TraitError, match="paper_format"):
+        WebPDFExporter(paper_format="A9")
 
 
 class TestWebPDFExporter(ExportersTestsBase):
@@ -92,7 +118,7 @@ class TestWebPDFExporter(ExportersTestsBase):
             return asyncio.run(_postprocess(page))
 
         with patch.object(WebExporter, "run_playwright", side_effect=run_playwright):
-            WebPDFExporter(paginate=False).from_filename(self._get_notebook())
+            WebPDFExporter(paginate=False, paper_format="A4").from_filename(self._get_notebook())
 
         page.pdf.assert_awaited_once_with(print_background=True, width="800px", height="19200px")
 
