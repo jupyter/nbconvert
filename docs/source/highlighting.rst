@@ -15,6 +15,25 @@ To change html, webhtml, and webpdf highlighting export with:
 
     jupyter nbconvert --to html notebook.ipynb --CSSHTMLHeaderPreprocessor.style=<name>
 
+To set the highlighting style when exporting from Python, pass a traitlets
+configuration to ``HTMLExporter`` before converting the notebook:
+
+.. code-block:: python
+
+    from pathlib import Path
+
+    import nbformat
+    from nbconvert import HTMLExporter
+    from traitlets.config import Config
+
+    config = Config()
+    config.CSSHTMLHeaderPreprocessor.style = "monokai"
+    exporter = HTMLExporter(config=config)
+
+    notebook = nbformat.read("notebook.ipynb", as_version=4)
+    html, _ = exporter.from_notebook_node(notebook)
+    Path("notebook.html").write_text(html, encoding="utf-8")
+
 To change pdf and latex highlighting export with:
 
 .. code-block:: bash
