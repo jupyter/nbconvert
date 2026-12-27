@@ -13,7 +13,7 @@ class ClearOutputPreprocessor(Preprocessor):
     Removes the output from all code cells in a notebook.
     """
 
-    remove_metadata_fields = Set({"collapsed", "scrolled"}).tag(config=True)
+    remove_metadata_fields = Set({"collapsed", "execution", "scrolled"}).tag(config=True)
 
     def preprocess_cell(self, cell, resources, cell_index):
         """
