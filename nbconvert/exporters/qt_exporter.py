@@ -37,43 +37,35 @@ class QtExporter(HTMLExporter):
         return QtScreenshot
 
     def _run_pyqtwebengine(self, html):
-        ext = ".html"
-        temp_file = tempfile.NamedTemporaryFile(  # noqa: SIM115
-            suffix=ext, delete=False
-        )
-        filename = f"{temp_file.name[: -len(ext)]}.{self.format}"
-        with temp_file:
-            temp_file.write(html.encode("utf-8"))
-        try:
+        # Qt writes the rendered file itself, without O_EXCL, so it must not sit on a
+        # name another local user can guess: keep the page and the output together in
+        # a directory only this user can write to.
+        with tempfile.TemporaryDirectory() as tmpdir:
+            page = os.path.join(tmpdir, "notebook.html")
+            filename = os.path.join(tmpdir, f"notebook.{self.format}")
+            with open(page, "wb") as f:
+                f.write(html.encode("utf-8"))
+
             QtScreenshot = self._check_launch_reqs()
             s = QtScreenshot()
-            s.capture(f"file://{temp_file.name}", filename, self.paginate)
-        finally:
-            # Ensure the file is deleted even if pyqtwebengine raises an exception
-            os.unlink(temp_file.name)
-        # Prefer Qt's in-memory bytes, but fall back to reading the file on disk
-        data = getattr(s, "data", b"")
+            s.capture(f"file://{page}", filename, self.paginate)
 
-        if (not data) and os.path.exists(filename):
-            deadline = time.time() + 5.0
-            while time.time() < deadline:
-                try:
-                    if os.path.getsize(filename) > 0:
-                        break
-                except OSError:
-                    pass
-                time.sleep(0.05)
+            # Prefer Qt's in-memory bytes, but fall back to reading the file on disk
+            data = getattr(s, "data", b"")
 
-            if os.path.exists(filename) and os.path.getsize(filename) > 0:
-                with open(filename, "rb") as f:
-                    data = f.read()
+            if (not data) and os.path.exists(filename):
+                deadline = time.time() + 5.0
+                while time.time() < deadline:
+                    try:
+                        if os.path.getsize(filename) > 0:
+                            break
+                    except OSError:
+                        pass
+                    time.sleep(0.05)
 
-        # Best-effort cleanup of the generated output file
-        try:
-            if os.path.exists(filename):
-                os.unlink(filename)
-        except OSError:
-            pass
+                if os.path.exists(filename) and os.path.getsize(filename) > 0:
+                    with open(filename, "rb") as f:
+                        data = f.read()
 
         return data
 
