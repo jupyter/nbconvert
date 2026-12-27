@@ -41,6 +41,49 @@ class TestLatexExporter(ExportersTestsBase):
         assert len(output) > 0
 
     @onlyif_cmds_exist("pandoc")
+    def test_html_anchor_in_heading(self):
+        """An HTML name can be used alongside Pandoc's own heading identifier."""
+        nb = v4.new_notebook(
+            cells=[
+                v4.new_markdown_cell('[link](#tag)\n\n# HEADER<a name="tag"></a>'),
+                v4.new_markdown_cell('# Other<a id="other"></a>'),
+            ]
+        )
+        output, _ = LatexExporter().from_notebook_node(nb)
+        assert r"\hyperref[tag]{link}" in output
+        assert output.index(r"\label{header}") < output.index(r"\label{tag}")
+        assert output.count(r"\label{other}") == 1
+
+    @onlyif_cmds_exist("pandoc")
+    def test_html_anchor_between_cells(self):
+        """An inline anchor needs its own PDF destination, even without a heading."""
+        nb = v4.new_notebook(
+            cells=[
+                v4.new_markdown_cell("Flag all [non-billable courses](#non_billable)"),
+                v4.new_markdown_cell("<a class='target' ID='Non_Billable'>Details</a>"),
+            ]
+        )
+        output, _ = LatexExporter().from_notebook_node(nb)
+        assert r"\hyperref[non_billable]{non-billable courses}" in output
+        assert r"\phantomsection\label{non_billable}" in output
+        assert "Details" in output
+
+    @onlyif_cmds_exist("pandoc")
+    def test_html_anchor_attributes(self):
+        """Only anchor identifiers contribute labels, using the same rules as links."""
+        source = (
+            '[link](#A.B) <a id="a.b" name="AB"></a>\n\n'
+            '<a href="#other">other</a> `<a id="example"></a>`'
+        )
+        output, _ = LatexExporter().from_notebook_node(
+            v4.new_notebook(cells=[v4.new_markdown_cell(source)])
+        )
+        assert r"\hyperref[ab]{link}" in output
+        assert output.count(r"\label{ab}") == 1
+        assert r"\label{other}" not in output
+        assert r"\label{example}" not in output
+
+    @onlyif_cmds_exist("pandoc")
     def test_captionless_markdown_table_defines_none_counter(self):
         """
         Pandoc emits \\def\\LTcaptype{none} for captionless tables. The latex
