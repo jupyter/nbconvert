@@ -53,6 +53,9 @@ HTML
 
     A full static HTML render of the notebook.
     This looks very similar to the JupyterLab interactive view.
+    Code cells with ``metadata.scrolled`` set to ``true`` have scrollable output.
+    Setting it to ``false`` or ``"auto"``, or omitting it, leaves the output expanded.
+    Printing the page shows the full output.
 
     The lab template supports the extra ``--theme`` option, which defaults to ``light``.
     This extra option not only allows you to use the default ``light`` or ``dark`` themes provided by JupyterLab,
