@@ -3,7 +3,7 @@
 # Copyright (c) IPython Development Team.
 # Distributed under the terms of the Modified BSD License.
 
-from traitlets import Bool, default
+from traitlets import Bool, CaselessStrEnum, default
 
 from .web_exporter import PLAYWRIGHT_INSTALLED, WebExporter  # noqa: F401
 
@@ -31,6 +31,14 @@ class WebPDFExporter(WebExporter):
 
         Set to True to match behavior of LaTeX based PDF generator
         """,
+    ).tag(config=True)
+
+    paper_format = CaselessStrEnum(
+        values=["Letter", "Legal", "Tabloid", "Ledger", "A0", "A1", "A2", "A3", "A4", "A5", "A6"],
+        default_value=None,
+        allow_none=True,
+        help="""Paper format for paginated PDFs. If unset, Playwright uses Letter.
+        Ignored when paginate is False.""",
     ).tag(config=True)
 
     @default("file_extension")
@@ -75,6 +83,8 @@ class WebPDFExporter(WebExporter):
                         "height": f"{min(height, 200 * 96)}px",
                     }
                 )
+            elif self.paper_format is not None:
+                pdf_params["format"] = self.paper_format
             return await page.pdf(**pdf_params)
 
         return super().run_playwright(html, _postprocess=_postprocess or _pdf_postprocess)

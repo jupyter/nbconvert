@@ -157,6 +157,14 @@ WebPDF
   The webpdf exporter requires the ``playwright`` Chromium automation library, which
   can be installed via ``nbconvert[webpdf]``.
 
+  To export on A4 paper instead of the default Letter size, run::
+
+      jupyter nbconvert --to webpdf --WebPDFExporter.paper_format=A4 notebook.ipynb
+
+  Supported formats are Letter, Legal, Tabloid, Ledger and A0 through A6.
+  Format names are case-insensitive. With ``--WebPDFExporter.paginate=False``,
+  the exporter sizes a single page to the notebook and ignores the paper format.
+
 .. _convert_revealjs:
 
 Reveal.js HTML slideshow
