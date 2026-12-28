@@ -13,9 +13,8 @@ Removing pieces of cells using cell tags
 ----------------------------------------
 
 The most straightforward way to control which pieces of cells are
-removed is to use **cell tags**. These are single-string snippets of
-metadata that are stored in each cells "tag" field. The
-``TagRemovePreprocessor`` can be used
+removed is to use **cell tags**. Each tag is a string in the ``tags`` list
+in the cell's metadata. The ``TagRemovePreprocessor`` can be used
 to remove inputs, outputs, or entire cells.
 
 For example, here is a configuration that uses a different tag for
@@ -82,7 +81,7 @@ and remove cells containing only whitespace:
 
 .. code-block:: bash
 
-    jupyter nbconvert --RegexRemovePreprocessor.patterns="['\s*\Z']" mynotebook.ipynb
+    jupyter nbconvert --to html --RegexRemovePreprocessor.patterns="[r'\s*\Z']" mynotebook.ipynb
 
 The command line argument sets the list of patterns to ``'\s*\Z'`` which matches
 an arbitrary number of whitespace characters followed by the end of the string.
