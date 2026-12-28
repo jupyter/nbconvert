@@ -75,6 +75,34 @@ in which folder to execute the notebook.
 That's all. Your executed notebook will be saved in the current folder
 in the file ``executed_notebook.ipynb``.
 
+Executing one code cell and exporting its output as HTML
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Put the code in a one-cell notebook, then pass the executed notebook to
+``HTMLExporter``. This example uses an installed Python kernel named ``python3``.
+
+.. code-block:: python
+
+    from pathlib import Path
+
+    import nbformat
+    from nbconvert import HTMLExporter
+    from nbconvert.preprocessors import ExecutePreprocessor
+
+    notebook = nbformat.v4.new_notebook(
+        cells=[nbformat.v4.new_code_cell("print(6 * 7)")]
+    )
+    executed, _ = ExecutePreprocessor(kernel_name="python3").preprocess(notebook)
+    html, _ = HTMLExporter(exclude_input=True).from_notebook_node(executed)
+    Path("cell.html").write_text(html, encoding="utf-8")
+
+The HTML file shows the output (``42``). To include it in another webpage,
+serve ``cell.html`` alongside that page and reference it in an iframe.
+
+.. code-block:: html
+
+    <iframe src="cell.html" title="Executed notebook cell output"></iframe>
+
 Execution arguments (traitlets)
 -------------------------------
 
