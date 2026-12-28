@@ -13,9 +13,8 @@ Removing pieces of cells using cell tags
 ----------------------------------------
 
 The most straightforward way to control which pieces of cells are
-removed is to use **cell tags**. These are single-string snippets of
-metadata that are stored in each cells "tag" field. The
-``TagRemovePreprocessor`` can be used
+removed is to use **cell tags**. Each tag is a string in the ``tags`` list
+in the cell's metadata. The ``TagRemovePreprocessor`` can be used
 to remove inputs, outputs, or entire cells.
 
 For example, here is a configuration that uses a different tag for
@@ -54,11 +53,17 @@ we demonstrate using the nbconvert Python API.
    with open("your-output-file-name.html", "w") as f:
        f.write(output[0])
 
-This additional example demonstrates using the CLI to remove cells with a certain cell tag
+With ``remove_input_tags``, the default HTML template hides the tagged input
+but keeps its output. Exporting to another notebook (``--to notebook``) keeps
+the cell source: the tag tells a template not to render the input, rather
+than clearing the source in the notebook.
+
+To remove an entire tagged cell, including its outputs, from the exported
+notebook, use ``remove_cell_tags`` instead:
 
 .. code-block:: sh
 
-   jupyter nbconvert mynotebook.ipynb --TagRemovePreprocessor.enabled=True --TagRemovePreprocessor.remove_cell_tags remove_cell
+   jupyter nbconvert mynotebook.ipynb --to notebook --TagRemovePreprocessor.enabled=True --TagRemovePreprocessor.remove_cell_tags remove_cell
 
 Removing cells using Regular Expressions on cell content
 --------------------------------------------------------
@@ -76,7 +81,7 @@ and remove cells containing only whitespace:
 
 .. code-block:: bash
 
-    jupyter nbconvert --RegexRemovePreprocessor.patterns="['\s*\Z']" mynotebook.ipynb
+    jupyter nbconvert --to html --RegexRemovePreprocessor.patterns="[r'\s*\Z']" mynotebook.ipynb
 
 The command line argument sets the list of patterns to ``'\s*\Z'`` which matches
 an arbitrary number of whitespace characters followed by the end of the string.
