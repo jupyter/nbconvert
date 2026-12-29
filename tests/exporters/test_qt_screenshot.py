@@ -2,6 +2,7 @@
 
 import tempfile
 from pathlib import Path
+from unittest.mock import Mock
 from urllib.parse import urlsplit
 from urllib.request import url2pathname
 
@@ -16,9 +17,61 @@ from nbconvert.exporters.qtpdf import QtPDFExporter
 def screenshot(monkeypatch):
     if not qt_screenshot.QT_INSTALLED:
         pytest.skip("PyQtWebEngine not installed")
-    view = qt_screenshot.QtScreenshot()
-    monkeypatch.setattr(view.page(), "contentsSize", lambda: qt_screenshot.QtCore.QSizeF(640, 480))
-    return view
+    # Exercise the actual capture lifecycle with real Qt signals, event loops
+    # and timers, without starting Chromium or modifying SIP-owned methods.
+    # Native rendering is covered separately by the Qt PDF/PNG exporter tests.
+    core = qt_screenshot.QtCore
+    implementation = qt_screenshot.QtScreenshot
+
+    class Page(core.QObject):
+        loadFinished = core.pyqtSignal(bool)
+        contentsSizeChanged = core.pyqtSignal(core.QSizeF)
+        renderProcessTerminated = core.pyqtSignal(int, int)
+        CrashedTerminationStatus = qt_screenshot.QWebEnginePage.CrashedTerminationStatus
+
+        def __init__(self, parent=None):
+            super().__init__(parent)
+            self.settings = Mock()
+            self.printToPdf = Mock()
+
+        def contentsSize(self):
+            return core.QSizeF(640, 480)
+
+    class View(core.QObject):
+        # Bind the production methods rather than replicating the state machine.
+        capture = implementation.capture
+        _reset_capture_state = implementation._reset_capture_state
+        _finish = implementation._finish
+        _timed_out = implementation._timed_out
+        _load_finished = implementation._load_finished
+        _render_terminated = implementation._render_terminated
+        on_loaded = implementation.on_loaded
+        _export_once = implementation._export_once
+        _pdf_finished = implementation._pdf_finished
+        export_pdf = implementation.export_pdf
+        export_png = implementation.export_png
+        get_data = implementation.get_data
+
+        def __init__(self):
+            super().__init__()
+            self._replace_page_on_capture = False
+            self._page = Page(self)
+            self.load = Mock()
+            self.show = Mock()
+            self.hide = Mock()
+            self.stop = Mock()
+            self.resize = Mock()
+            self.grab = Mock()
+            self.setAttribute = Mock()
+
+        def page(self):
+            return self._page
+
+        def setPage(self, page):
+            self._page = page
+
+    monkeypatch.setattr(qt_screenshot, "QWebEnginePage", Page)
+    return View()
 
 
 @pytest.mark.parametrize(
