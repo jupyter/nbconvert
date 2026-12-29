@@ -55,8 +55,7 @@ repos:
         files: "^nbconvert"
         stages: [manual]
         args: ["--install-types", "--non-interactive"]
-        additional_dependencies:
-          [
+        additional_dependencies: [
             "traitlets>=5.13",
             "jupyter_core>=5.3",
             "jinja2",
@@ -70,6 +69,8 @@ repos:
             "pandocfilters",
             "jupyterlab_pygments",
             "turbohtml",
+            # Newer rpds stubs use Python 3.12 syntax. This hook targets 3.11.
+            "rpds-py<2026.12.2",
           ]
 
   - repo: https://github.com/pre-commit/pygrep-hooks

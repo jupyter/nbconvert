@@ -36,7 +36,7 @@ class WidgetsDataTypeFilter(NbConvertBase):
 
     def __init__(self, notebook_metadata=None, resources=None, **kwargs):
         """Initialize the filter."""
-        self.metadata = notebook_metadata
+        self.metadata = {} if notebook_metadata is None else notebook_metadata
         self.notebook_path = ""
         if resources is not None:
             name = resources.get("metadata", {}).get("name", "")
