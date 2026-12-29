@@ -18,3 +18,9 @@ def test_get_metadata():
     assert get_metadata(output, "unconfined", "image/png") is True
     assert get_metadata(output, "width", "image/png") == 1
     assert get_metadata(output, "height", "image/png") == 3
+
+
+def test_non_mapping_mime_metadata_falls_back_to_output():
+    output = {"metadata": {"image/png": None, "width": 640}}
+    assert get_metadata(output, "width", "image/png") == 640
+    assert get_metadata(output, "height", "image/png") is None
