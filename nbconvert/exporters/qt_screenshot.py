@@ -1,6 +1,7 @@
 """A qt screenshot exporter."""
 
 import os
+import sys
 import weakref
 
 try:
@@ -19,7 +20,10 @@ except ModuleNotFoundError:
 
 
 if QT_INSTALLED:
-    APP = QApplication.instance() or QApplication([])
+    # QtWebEngine expects a valid program name in the application arguments.
+    # Do not pass nbconvert CLI options to Qt; retain the argument list for its lifetime.
+    _APP_ARGS = [sys.argv[0] if sys.argv and sys.argv[0] else "nbconvert"]
+    APP = QApplication.instance() or QApplication(_APP_ARGS)
 
     class QtScreenshot(QWebEngineView):  # type:ignore[misc]
         """A qt screenshot exporter."""

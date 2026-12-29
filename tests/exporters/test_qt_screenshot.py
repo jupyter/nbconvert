@@ -1,6 +1,8 @@
 """Tests for the bounded Qt export lifecycle."""
 
 import heapq
+import subprocess
+import sys
 import tempfile
 from itertools import count
 from pathlib import Path
@@ -14,6 +16,40 @@ from traitlets import TraitError
 
 from nbconvert.exporters import qt_screenshot
 from nbconvert.exporters.qtpdf import QtPDFExporter
+
+
+@pytest.mark.skipif(not qt_screenshot.QT_INSTALLED, reason="PyQtWebEngine not installed")
+@pytest.mark.parametrize(
+    ("argv", "expected", "existing_application"),
+    [
+        (["nbconvert-test", "--not-a-qt-option"], "nbconvert-test", False),
+        ([], "nbconvert", False),
+        (["", "--not-a-qt-option"], "nbconvert", False),
+        (["nbconvert-test", "--not-a-qt-option"], "existing-application", True),
+    ],
+)
+def test_application_arguments(argv, expected, existing_application):
+    """Keep a valid Qt program name without consuming nbconvert arguments."""
+    setup = (
+        "from PyQt5.QtWebEngineWidgets import QWebEngineView\n"
+        "from PyQt5.QtWidgets import QApplication\n"
+        "app = QApplication(['existing-application'])\n"
+        if existing_application
+        else ""
+    )
+    script = (
+        "import sys\n"
+        + f"sys.argv = {argv!r}\n"
+        + setup
+        + "from nbconvert.exporters.qt_screenshot import APP\n"
+        + f"assert APP.arguments() == [{expected!r}], APP.arguments()\n"
+        + ("assert APP is app\n" if existing_application else "")
+        + f"assert sys.argv == {argv!r}\n"
+    )
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", script], capture_output=True, text=True, timeout=30, check=False
+    )
+    assert result.returncode == 0, result.stderr
 
 
 @pytest.fixture
