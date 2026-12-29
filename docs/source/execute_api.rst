@@ -89,9 +89,7 @@ Put the code in a one-cell notebook, then pass the executed notebook to
     from nbconvert import HTMLExporter
     from nbconvert.preprocessors import ExecutePreprocessor
 
-    notebook = nbformat.v4.new_notebook(
-        cells=[nbformat.v4.new_code_cell("print(6 * 7)")]
-    )
+    notebook = nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell("print(6 * 7)")])
     executed, _ = ExecutePreprocessor(kernel_name="python3").preprocess(notebook)
     html, _ = HTMLExporter(exclude_input=True).from_notebook_node(executed)
     Path("cell.html").write_text(html, encoding="utf-8")
