@@ -1,7 +1,10 @@
 """Tests for the bounded Qt export lifecycle."""
 
+import heapq
 import tempfile
+from itertools import count
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock
 from urllib.parse import urlsplit
 from urllib.request import url2pathname
@@ -17,27 +20,120 @@ from nbconvert.exporters.qtpdf import QtPDFExporter
 def screenshot(monkeypatch):
     if not qt_screenshot.QT_INSTALLED:
         pytest.skip("PyQtWebEngine not installed")
-    # Exercise the actual capture lifecycle with real Qt signals, event loops
-    # and timers, without starting Chromium or modifying SIP-owned methods.
-    # Native rendering is covered separately by the Qt PDF/PNG exporter tests.
+    # Keep the synthetic lifecycle tests independent of the platform event
+    # dispatcher. Pumping the GUI event dispatcher couples these tests to later
+    # native rendering. The native PDF/PNG
+    # integration tests still exercise Qt's own timers, signals and event loop.
     core = qt_screenshot.QtCore
     implementation = qt_screenshot.QtScreenshot
+    pending = []
+    sequence = count()
+    now = 0
 
-    class Page(core.QObject):
-        loadFinished = core.pyqtSignal(bool)
-        contentsSizeChanged = core.pyqtSignal(core.QSizeF)
-        renderProcessTerminated = core.pyqtSignal(int, int)
+    def schedule(delay, callback):
+        heapq.heappush(pending, (now + delay, next(sequence), callback))
+
+    class Signal:
+        def __init__(self):
+            self.callbacks = []
+
+        def connect(self, callback):
+            self.callbacks.append(callback)
+
+        def disconnect(self, callback=None):
+            if callback is None:
+                self.callbacks.clear()
+            else:
+                self.callbacks.remove(callback)
+
+        def emit(self, *args):
+            for callback in tuple(self.callbacks):
+                callback(*args)
+
+    class EventLoop:
+        def __init__(self, _parent):
+            self.stopped = False
+
+        def exec(self):
+            nonlocal now
+            for _ in range(10_000):
+                if self.stopped:
+                    return
+                if not pending:
+                    pytest.fail("Capture event loop exhausted its scheduled events")
+                now, _, callback = heapq.heappop(pending)
+                callback()
+            pytest.fail("Capture event loop did not terminate")
+
+        def quit(self):
+            self.stopped = True
+
+        def deleteLater(self):
+            pass
+
+    class Timer:
+        def __init__(self, _parent):
+            self.timeout = Signal()
+            self._single_shot = False
+            self._interval = 0
+            self._active = False
+            self._generation = 0
+
+        def setSingleShot(self, value):
+            self._single_shot = value
+
+        def setInterval(self, interval):
+            self._interval = interval
+
+        def setTimerType(self, _timer_type):
+            pass
+
+        def isActive(self):
+            return self._active
+
+        def start(self, interval=None):
+            if interval is not None:
+                self._interval = interval
+            self.stop()
+            self._active = True
+            generation = self._generation
+
+            def fire():
+                if not self._active or self._generation != generation:
+                    return
+                if self._single_shot:
+                    self._active = False
+                self.timeout.emit()
+                if self._active and self._generation == generation:
+                    schedule(self._interval, fire)
+
+            schedule(self._interval, fire)
+
+        def stop(self):
+            self._active = False
+            self._generation += 1
+
+        def deleteLater(self):
+            self.stop()
+
+        @staticmethod
+        def singleShot(delay, callback):
+            schedule(delay, callback)
+
+    class Page:
         CrashedTerminationStatus = qt_screenshot.QWebEnginePage.CrashedTerminationStatus
 
-        def __init__(self, parent=None):
-            super().__init__(parent)
+        def __init__(self, _parent=None):
+            self.loadFinished = Signal()
+            self.contentsSizeChanged = Signal()
+            self.renderProcessTerminated = Signal()
             self.settings = Mock()
             self.printToPdf = Mock()
 
         def contentsSize(self):
             return core.QSizeF(640, 480)
 
-    class View(core.QObject):
+    class View:
         # Bind the production methods rather than replicating the state machine.
         capture = implementation.capture
         _reset_capture_state = implementation._reset_capture_state
@@ -53,7 +149,6 @@ def screenshot(monkeypatch):
         get_data = implementation.get_data
 
         def __init__(self):
-            super().__init__()
             self._replace_page_on_capture = False
             self._page = Page(self)
             self.load = Mock()
@@ -70,6 +165,18 @@ def screenshot(monkeypatch):
         def setPage(self, page):
             self._page = page
 
+    monkeypatch.setattr(
+        qt_screenshot,
+        "QtCore",
+        SimpleNamespace(
+            QEventLoop=EventLoop,
+            QTimer=Timer,
+            QSizeF=core.QSizeF,
+            QMarginsF=core.QMarginsF,
+            QUrl=core.QUrl,
+            Qt=core.Qt,
+        ),
+    )
     monkeypatch.setattr(qt_screenshot, "QWebEnginePage", Page)
     return View()
 
