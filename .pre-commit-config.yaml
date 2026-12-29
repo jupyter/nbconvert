@@ -70,6 +70,8 @@ repos:
             "pandocfilters",
             "jupyterlab_pygments",
             "turbohtml",
+            # Newer rpds stubs use Python 3.12 syntax. This hook targets 3.11.
+            "rpds-py<2026.12.2",
           ]
 
   - repo: https://github.com/pre-commit/pygrep-hooks
