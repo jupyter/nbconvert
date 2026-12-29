@@ -58,3 +58,10 @@ def test_widget_metadata_with_matching_state_prefers_widget_view():
             "text/plain": "widget fallback",
         }
     ) == [WIDGET_VIEW_MIMETYPE]
+
+
+def test_widget_without_notebook_metadata_uses_plain_text():
+    filter_ = WidgetsDataTypeFilter()
+    filter_.display_data_priority = [WIDGET_VIEW_MIMETYPE, "text/plain"]
+    output = {WIDGET_VIEW_MIMETYPE: {"model_id": "missing"}, "text/plain": "slider"}
+    assert filter_(output) == ["text/plain"]
