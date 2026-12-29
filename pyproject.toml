@@ -107,7 +107,8 @@ nowarn = "test -W default {args}"
 
 [tool.hatch.envs.cov]
 features = ["all"]
-dependencies = ["coverage[toml]", "pytest-cov"]
+# PyQt5 5.15.12 crashes in the Qt export tests (see #2401).
+dependencies = ["coverage[toml]", "pytest-cov", "PyQt5!=5.15.12"]
 [tool.hatch.envs.cov.scripts]
 test = "python -m pytest -vv --cov nbconvert --cov-branch --cov-report term-missing:skip-covered {args}"
 nowarn = "test -W default {args}"

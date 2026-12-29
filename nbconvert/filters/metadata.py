@@ -10,7 +10,7 @@ def get_metadata(output, key, mimetype=None):
     Returns None if no data found.
     """
     md = output.get("metadata") or {}
-    if mimetype and mimetype in md:
+    if mimetype and isinstance(md.get(mimetype), dict):
         value = md[mimetype].get(key)
         if value is not None:
             return value
