@@ -55,8 +55,7 @@ repos:
         files: "^nbconvert"
         stages: [manual]
         args: ["--install-types", "--non-interactive"]
-        additional_dependencies:
-          [
+        additional_dependencies: [
             "traitlets>=5.13",
             "jupyter_core>=5.3",
             "jinja2",
