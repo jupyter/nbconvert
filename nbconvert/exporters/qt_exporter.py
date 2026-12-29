@@ -4,8 +4,9 @@ import os
 import sys
 import tempfile
 import time
+from pathlib import Path
 
-from traitlets import default
+from traitlets import Int, default
 
 from .html import HTMLExporter
 
@@ -15,6 +16,13 @@ class QtExporter(HTMLExporter):
 
     paginate = None
     format = ""
+
+    timeout = Int(
+        120,
+        min=1,
+        max=2_147_483,
+        help="Maximum time in seconds for Qt to load and render the notebook.",
+    ).tag(config=True)
 
     @default("file_extension")
     def _file_extension_default(self):
@@ -42,40 +50,44 @@ class QtExporter(HTMLExporter):
             suffix=ext, delete=False
         )
         filename = f"{temp_file.name[: -len(ext)]}.{self.format}"
-        with temp_file:
-            temp_file.write(html.encode("utf-8"))
         try:
+            with temp_file:
+                temp_file.write(html.encode("utf-8"))
             QtScreenshot = self._check_launch_reqs()
             s = QtScreenshot()
-            s.capture(f"file://{temp_file.name}", filename, self.paginate)
+            s.capture(Path(temp_file.name).as_uri(), filename, self.paginate, self.timeout)
+
+            # Prefer Qt's in-memory bytes, but fall back to reading the file on disk.
+            data = getattr(s, "data", b"")
+            if (not data) and os.path.exists(filename):
+                deadline = time.monotonic() + 5.0
+                while time.monotonic() < deadline:
+                    try:
+                        if os.path.getsize(filename) > 0:
+                            break
+                    except OSError:
+                        pass
+                    time.sleep(0.05)
+
+                if os.path.exists(filename) and os.path.getsize(filename) > 0:
+                    with open(filename, "rb") as f:
+                        data = f.read()
+
+            if not data:
+                msg = f"Qt {self.format.upper()} export produced no output."
+                raise RuntimeError(msg)
+            return data
         finally:
-            # Ensure the file is deleted even if pyqtwebengine raises an exception
-            os.unlink(temp_file.name)
-        # Prefer Qt's in-memory bytes, but fall back to reading the file on disk
-        data = getattr(s, "data", b"")
-
-        if (not data) and os.path.exists(filename):
-            deadline = time.time() + 5.0
-            while time.time() < deadline:
+            # Keep a cleanup error from masking the original export error.
+            for path in (temp_file.name, filename):
                 try:
-                    if os.path.getsize(filename) > 0:
-                        break
-                except OSError:
+                    os.unlink(path)
+                except FileNotFoundError:
                     pass
-                time.sleep(0.05)
-
-            if os.path.exists(filename) and os.path.getsize(filename) > 0:
-                with open(filename, "rb") as f:
-                    data = f.read()
-
-        # Best-effort cleanup of the generated output file
-        try:
-            if os.path.exists(filename):
-                os.unlink(filename)
-        except OSError:
-            pass
-
-        return data
+                except OSError as error:
+                    self.log.warning(
+                        "Could not remove Qt export temporary file %s: %s", path, error
+                    )
 
     def from_notebook_node(self, nb, resources=None, **kw):
         """Convert from notebook node."""

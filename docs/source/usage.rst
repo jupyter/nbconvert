@@ -28,6 +28,7 @@ The currently supported output formats are:
     - :ref:`PDF <convert_pdf>`,
     - :ref:`WebHTML <convert_webhtml>`,
     - :ref:`WebPDF <convert_webpdf>`,
+    - :ref:`QtPDF <convert_qtpdf>`,
     - :ref:`Reveal.js HTML slideshow <convert_revealjs>`,
     - :ref:`Markdown <convert_markdown>`,
     - :ref:`Ascii <convert_ascii>`,
@@ -156,6 +157,20 @@ WebPDF
 
   The webpdf exporter requires the ``playwright`` Chromium automation library, which
   can be installed via ``nbconvert[webpdf]``.
+
+.. _convert_qtpdf:
+
+QtPDF
+~~~~~
+* ``--to qtpdf``
+
+  Generates a PDF using Qt WebEngine. Install the optional Qt dependencies with
+  ``pip install nbconvert[qtpdf]``.
+
+  Qt exports time out after 120 seconds by default if loading or rendering does
+  not finish. For a notebook that needs more time, set
+  ``--QtExporter.timeout=300`` (in seconds). If Qt WebEngine cannot render the
+  notebook on your system, try :ref:`WebPDF <convert_webpdf>` instead.
 
 .. _convert_revealjs:
 
