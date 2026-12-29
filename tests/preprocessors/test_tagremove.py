@@ -63,6 +63,12 @@ class TestTagRemove(PreprocessorTestsBase):
         preprocessor.enabled = True
         return preprocessor
 
+    def test_keep_other_transient_metadata(self):
+        cell = nbformat.new_code_cell(metadata={"tags": ["hide"], "transient": {"custom": 1}})
+        preprocessor = TagRemovePreprocessor(remove_input_tags={"hide"})
+        preprocessor.preprocess_cell(cell, {}, 0)
+        assert cell.metadata.transient == {"custom": 1, "remove_source": True}
+
     def test_constructor(self):
         """Can a TagRemovePreprocessor be constructed?"""
         self.build_preprocessor()
