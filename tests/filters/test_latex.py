@@ -36,6 +36,7 @@ class TestLatex(TestsBase):
                 r"\# \$ \% \& \textasciitilde{} \_ \^{} \textbackslash{} \{ \}",
             ),
             ("...", r"{\ldots}"),
+            ("Building wheel ... -\b \bdone", r"Building wheel {\ldots} - done"),
             ("", ""),
         ]
 

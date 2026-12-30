@@ -25,6 +25,7 @@ LATEX_RE_SUBS = ((re.compile(r"\.\.\.+"), r"{\\ldots}"),)
 # see: http://stackoverflow.com/questions/16259923/how-can-i-escape-latex-special-characters-inside-django-templates
 
 LATEX_SUBS = {
+    "\b": "",  # Progress indicators can emit backspaces, which TeX rejects.
     "&": r"\&",
     "%": r"\%",
     "$": r"\$",
