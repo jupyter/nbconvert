@@ -5,6 +5,8 @@ Module with tests for ansi filters
 # Copyright (c) Jupyter Development Team.
 # Distributed under the terms of the Modified BSD License.
 
+from markupsafe import Markup
+
 from nbconvert.filters.ansi import ansi2html, ansi2latex, strip_ansi
 from tests.base import TestsBase
 
@@ -45,6 +47,31 @@ class TestAnsi(TestsBase):
 
         for inval, outval in correct_outputs.items():
             self.assertEqual(outval, ansi2html(inval))
+
+    def test_plain_text(self):
+        """HTML escaping must still yield a plain string without ANSI codes."""
+        result = ansi2html("<plain>")
+        self.assertIs(type(result), str)
+        self.assertEqual(result, "&lt;plain&gt;")
+
+    def test_visible_length(self):
+        """A string subclass can report a length that excludes ANSI codes."""
+
+        class VisibleText(Markup):
+            def __len__(self):
+                return len(strip_ansi(self))
+
+        self.assertEqual(ansi2latex(VisibleText("\x1b[31mX")), "\\textcolor{ansi-red}{X}")
+        self.assertEqual(ansi2latex(VisibleText("x\x1b[m\x1b[38m")), "x")
+
+    def test_ansi_across_lines(self):
+        """A non-color command splits the output without resetting the style."""
+        text = "a\x1b[31mb\nø\x1b[2K<\x1b[0mz"
+        self.assertEqual(
+            'a<span class="ansi-red-fg">b\nø</span><span class="ansi-red-fg">&lt;</span>z',
+            ansi2html(text),
+        )
+        self.assertEqual("a\\textcolor{ansi-red}{b\nø}\\textcolor{ansi-red}{<}z", ansi2latex(text))
 
     def test_ansi2latex(self):
         """ansi2latex test"""
