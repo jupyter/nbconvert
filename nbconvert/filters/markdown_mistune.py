@@ -442,7 +442,7 @@ class IPythonRenderer(HTMLRenderer):
         if not resolved.startswith(allowed_base + os.sep) and resolved != allowed_base:
             return None
 
-        if not os.path.exists(src_path):
+        if not os.path.isfile(src_path):
             return None
 
         with open(src_path, "rb") as fobj:
