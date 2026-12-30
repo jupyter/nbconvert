@@ -5,6 +5,9 @@ Module with tests for ansi filters
 # Copyright (c) Jupyter Development Team.
 # Distributed under the terms of the Modified BSD License.
 
+import math
+import time
+
 from nbconvert.filters.ansi import ansi2html, ansi2latex, strip_ansi
 from tests.base import TestsBase
 
@@ -45,6 +48,25 @@ class TestAnsi(TestsBase):
 
         for inval, outval in correct_outputs.items():
             self.assertEqual(outval, ansi2html(inval))
+
+    def test_ansi2html_scales_linearly(self):
+        """ansi2html stays linear in the number of escape sequences"""
+
+        def elapsed(count):
+            text = "\x1b[31m" * count
+            best = math.inf
+            for _ in range(3):
+                start = time.perf_counter()
+                ansi2html(text)
+                best = min(best, time.perf_counter() - start)
+            return best
+
+        small = elapsed(20000)
+        large = elapsed(80000)
+        # Four times the input should cost about four times as much. Walking the
+        # string by index instead of re-slicing the remainder keeps it there; the
+        # slicing version grew by more than ten.
+        self.assertLess(large, small * 8)
 
     def test_ansi2latex(self):
         """ansi2latex test"""
