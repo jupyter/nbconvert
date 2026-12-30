@@ -355,6 +355,25 @@ class TestHTMLExporter(ExportersTestsBase):
 
 
 @pytest.mark.parametrize(
+    ("source", "expected_src"),
+    [('<img src="">', ""), ("![placeholder](images/)", "images/")],
+)
+def test_embed_images_skips_directories(tmp_path, source, expected_src):
+    (tmp_path / "images").mkdir()
+    (tmp_path / "images" / "plot.png").write_bytes(b"plot")
+    nb = v4.new_notebook(
+        cells=[v4.new_markdown_cell(source), v4.new_markdown_cell("![plot](images/plot.png)")]
+    )
+
+    html, _ = HTMLExporter(embed_images=True).from_notebook_node(
+        nb, resources={"metadata": {"path": str(tmp_path)}}
+    )
+
+    images = BeautifulSoup(html, "html.parser").find_all("img")
+    assert [img["src"] for img in images] == [expected_src, "data:image/png;base64,cGxvdA=="]
+
+
+@pytest.mark.parametrize(
     ("lexer_options"),
     [
         {"stripall": True},
