@@ -185,9 +185,12 @@ def _ansi2anything(text, converter):
     inverse = False
     numbers = []
     out = []
+    pos = 0
+    # Custom string subclasses can change the truth value and type of a slice.
+    use_offsets = type(text) is str or type(text) is markupsafe.Markup
 
     while text:
-        m = _ANSI_RE.search(text)
+        m = _ANSI_RE.search(text, pos)
         if m:
             if m.group(2) == "m":
                 try:
@@ -197,9 +200,16 @@ def _ansi2anything(text, converter):
                     pass  # Invalid color specification
             else:
                 pass  # Not a color code
-            chunk, text = text[: m.start()], text[m.end() :]
+            if use_offsets:
+                chunk = text[pos : m.start()]
+                pos = m.end()
+            else:
+                chunk, text = text[: m.start()], text[m.end() :]
         else:
-            chunk, text = text, ""
+            if use_offsets and not pos:
+                out.append(text)
+                break
+            chunk, text = text[pos:] if pos else text, ""
 
         if chunk:
             starttag, endtag = converter(
