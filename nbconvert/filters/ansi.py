@@ -186,8 +186,11 @@ def _ansi2anything(text, converter):
     numbers = []
     out = []
 
-    while text:
-        m = _ANSI_RE.search(text)
+    pos = 0
+    length = len(text)
+
+    while pos < length:
+        m = _ANSI_RE.search(text, pos)
         if m:
             if m.group(2) == "m":
                 try:
@@ -197,9 +200,9 @@ def _ansi2anything(text, converter):
                     pass  # Invalid color specification
             else:
                 pass  # Not a color code
-            chunk, text = text[: m.start()], text[m.end() :]
+            chunk, pos = text[pos : m.start()], m.end()
         else:
-            chunk, text = text, ""
+            chunk, pos = text[pos:], length
 
         if chunk:
             starttag, endtag = converter(
