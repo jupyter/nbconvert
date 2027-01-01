@@ -36,10 +36,25 @@ SAVE_PAGE = r"""
   for (const textarea of all("textarea")) {
     textarea.textContent = textarea.value;
   }
+  const cssText = (sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join("\n");
   // Plotly adds its rules to the style sheet object and leaves the <style> element empty.
   for (const style of all("style")) {
     if (style.textContent.trim() === "" && style.sheet && style.sheet.cssRules.length > 0) {
-      style.textContent = [...style.sheet.cssRules].map((rule) => rule.cssText).join("\n");
+      style.textContent = cssText(style.sheet);
+    }
+  }
+  // Adopted sheets have no DOM node. They cascade after the root's ordinary styles.
+  for (const root of roots) {
+    for (const sheet of root.adoptedStyleSheets) {
+      if (sheet.disabled) {
+        continue;
+      }
+      const style = document.createElement("style");
+      if (sheet.media.mediaText) {
+        style.media = sheet.media.mediaText;
+      }
+      style.textContent = cssText(sheet);
+      (root === document ? document.body : root).append(style);
     }
   }
   // Plotly sizes its SVG to this page; without a viewBox a narrower window cuts it off.
