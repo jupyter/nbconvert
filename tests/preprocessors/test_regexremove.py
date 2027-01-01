@@ -72,3 +72,26 @@ class TestRegexRemove(PreprocessorTestsBase):
             for cell in nb.cells:
                 for pattern in patterns:
                     self.assertFalse(pattern.match(cell.source))
+
+    def test_independent_patterns(self):
+        """Each configured pattern retains its own flags and capture groups."""
+        cases = [
+            (
+                [r"(?i)^private", r"^PUBLIC"],
+                ["PRIVATE notes", "PUBLIC notes", "public notes"],
+                ["public notes"],
+            ),
+            ([r"(?s)^private.*end$"], ["private\nend", "keep"], ["keep"]),
+            ([r"^(a)\1$", r"^(b)\1$"], ["aa", "bb", "ab", "keep"], ["ab", "keep"]),
+            ([r"^(?P<word>a)$", r"^(?P<word>b)$"], ["a", "b", "keep"], ["keep"]),
+            ([r"^cat|dog$", r"^bird$"], ["catfish", "dog", "bird", "keep"], ["keep"]),
+            ([], ["", "keep"], ["", "keep"]),
+            ([""], ["", "keep"], []),
+        ]
+        for patterns, sources, expected in cases:
+            with self.subTest(patterns=patterns):
+                nb = nbformat.new_notebook(cells=[nbformat.new_code_cell(s) for s in sources])
+                preprocessor = self.build_preprocessor()
+                preprocessor.patterns = patterns
+                nb, _ = preprocessor(nb, self.build_resources())
+                self.assertEqual([cell.source for cell in nb.cells], expected)
