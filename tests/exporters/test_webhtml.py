@@ -166,6 +166,30 @@ class TestWebHTMLExporter(ExportersTestsBase):
 
     @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
     @pytest.mark.network
+    def test_export_keeps_adopted_stylesheets(self):
+        shadow = """
+        <div id="host"></div>
+        <script>
+          const root = document.getElementById("host").attachShadow({mode: "open"});
+          root.innerHTML = '<div class="bar"></div>';
+          const sheet = new CSSStyleSheet({media: "screen"});
+          sheet.replaceSync(".bar { height: 24px; }");
+          const disabled = new CSSStyleSheet({disabled: true});
+          disabled.replaceSync(".bar { height: 0; }");
+          document.adoptedStyleSheets = [sheet];
+          root.adoptedStyleSheets = [sheet, disabled];
+        </script>
+        """
+        exporter = WebHTMLExporter(allow_chromium_download=True)
+
+        html, _resources = exporter.from_notebook_node(html_notebook(shadow))
+
+        style = '<style media="screen">.bar { height: 24px; }</style>'
+        assert html.count(style) == 2
+        assert f'<div class="bar"></div>{style}</template>' in html
+
+    @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
+    @pytest.mark.network
     def test_export_removes_event_handler_attributes(self):
         image = """<img src="missing.png" alt="" onerror="this.after('handled')">"""
         exporter = WebHTMLExporter(allow_chromium_download=True)
