@@ -10,8 +10,10 @@ import sys
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from nbformat.v4 import new_code_cell, new_notebook
 
 from nbconvert.exporters.exporter import Exporter
+from nbconvert.exporters.html import HTMLExporter
 from nbconvert.exporters.web_exporter import WebExporter, _run_coroutine
 from nbconvert.exporters.webpdf import PLAYWRIGHT_INSTALLED, WebPDFExporter
 
@@ -71,6 +73,21 @@ class TestWebPDFExporter(ExportersTestsBase):
             self._get_notebook()
         )
         assert output.startswith(b"%PDF")
+
+    @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
+    @pytest.mark.network
+    def test_long_code_wraps_only_when_printing(self):
+        nb = new_notebook(cells=[new_code_cell("x = '" + "a" * 300 + "'")])
+        html, _ = HTMLExporter().from_notebook_node(nb)
+
+        async def check_layout(page):
+            code = page.locator(".jp-InputArea-editor pre")
+            assert await code.evaluate("el => el.scrollWidth <= el.clientWidth")
+            print_height = await code.evaluate("el => el.clientHeight")
+            await page.emulate_media(media="screen")
+            assert await code.evaluate("el => el.clientHeight") < print_height
+
+        WebPDFExporter(allow_chromium_download=True).run_playwright(html, check_layout)
 
     @pytest.mark.skipif(not PLAYWRIGHT_INSTALLED, reason="Playwright not installed")
     @pytest.mark.network
