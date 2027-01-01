@@ -49,13 +49,8 @@ class RegexRemovePreprocessor(Preprocessor):
         True means cell should *not* be removed.
         """
 
-        # Compile all the patterns into one: each pattern is first wrapped
-        # by a non-capturing group to ensure the correct order of precedence
-        # and the patterns are joined with a logical or
-        pattern = re.compile("|".join("(?:%s)" % pattern for pattern in self.patterns))
-
-        # Filter out cells that meet the pattern and have no outputs
-        return not pattern.match(cell.source)
+        # Match patterns separately so their flags and capture groups stay independent.
+        return not any(re.match(pattern, cell.source) for pattern in self.patterns)
 
     def preprocess(self, nb, resources):
         """
