@@ -106,7 +106,7 @@ if MISTUNE_V3:  # Parsers for Mistune >= 3.0.0
             r"\\\\\[.*?\\\\\]"
             "|"
             # LaTeX environment: \begin{equation} \sqrt{2} \end{equation}
-            r"\\begin\{(?P<math_env_name>[a-z]*\*?)\}.*?\\end\{(?P=math_env_name)\}"
+            r"\\begin\{(?P<math_env_name>[a-zA-Z]*\*?)\}.*?\\end\{(?P=math_env_name)\}"
         )
 
         SPECIFICATION = {
@@ -145,7 +145,7 @@ if MISTUNE_V3:  # Parsers for Mistune >= 3.0.0
         INLINE_MATH_LATEX = _dotall(r"(?<!\\)\\\\\((?P<math_inline_latex>.*?)(?<!\\)\\\\\)")
         # LaTeX math environment: \begin{equation} \pi \end{equation}
         LATEX_ENVIRONMENT = _dotall(
-            r"\\begin\{(?P<math_env_name>[a-z]*\*?)\}"
+            r"\\begin\{(?P<math_env_name>[a-zA-Z]*\*?)\}"
             r"(?P<math_env_body>.*?)"
             r"\\end\{(?P=math_env_name)\}"
         )
@@ -212,7 +212,7 @@ else:  # Parsers for Mistune >= 2.0.0 < 3.0.0
             # Display math mode, new LaTeX delimiter: \[ \sqrt{2} \]
             r"\\\\\[.*?\\\\\]|"
             # LaTeX environment: \begin{equation} \sqrt{2} \end{equation}
-            r"\\begin\{([a-z]*\*?)\}.*?\\end\{\1\}",
+            r"\\begin\{([a-zA-Z]*\*?)\}.*?\\end\{\1\}",
             re.DOTALL,
         )
 
@@ -244,7 +244,7 @@ else:  # Parsers for Mistune >= 2.0.0 < 3.0.0
         # Inline math mode, using newer LaTeX delimiter: \( \pi \)
         INLINE_MATH_LATEX = _dotall(r"(?<!\\)\\\\\((.*?)(?<!\\)\\\\\)")
         # LaTeX math environment: \begin{equation} \pi \end{equation}
-        LATEX_ENVIRONMENT = _dotall(r"\\begin\{([a-z]*\*?)\}(.*?)\\end\{\1\}")
+        LATEX_ENVIRONMENT = _dotall(r"\\begin\{([a-zA-Z]*\*?)\}(.*?)\\end\{\1\}")
 
         RULE_NAMES = (
             "block_math_tex",
