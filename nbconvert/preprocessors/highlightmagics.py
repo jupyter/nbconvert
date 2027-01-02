@@ -55,7 +55,7 @@ class HighlightMagicsPreprocessor(Preprocessor):
 
         # build a regular expression to catch language extensions and choose
         # an adequate pygments lexer
-        any_language = "|".join(self.default_languages.keys())
+        any_language = "|".join(re.escape(name) for name in self.default_languages)
         self.re_magic_language = re.compile(rf"^\s*({any_language})\s+")
 
     def which_magic_language(self, source):
