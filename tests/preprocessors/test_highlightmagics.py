@@ -18,6 +18,12 @@ class TestHighlightMagics(PreprocessorTestsBase):
         """Can a HighlightMagicsPreprocessor be constructed?"""
         self.build_preprocessor()
 
+    def test_custom_magic_name_is_literal(self):
+        """Match punctuation in custom magic names literally."""
+        preprocessor = HighlightMagicsPreprocessor(languages={"%%c++": "cpp"})
+        assert preprocessor.which_magic_language("%%c++\nint x;") == "cpp"
+        assert preprocessor.which_magic_language("%%c\nint x;") is None
+
     def test_tagging(self):
         """Test the HighlightMagicsPreprocessor tagging"""
         nb = self.build_notebook()
