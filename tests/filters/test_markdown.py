@@ -195,6 +195,17 @@ $$$$
     def test_markdown2html_math_paragraph(self):
         """these should all parse without modification"""
         cases = [
+            # https://github.com/jupyter/nbconvert/issues/90
+            r"""$\require{AMScd}$
+\begin{CD}
+A @>a>> B\\
+@AAA @AAA\\
+C @>c>> D
+\end{CD}""",
+            r"""\begin{Bmatrix*}
+- 1 & 2 \\
+- 3 & 4
+\end{Bmatrix*}""",
             # https://github.com/ipython/ipython/issues/6724
             """Water that is stored in $t$, $s_t$, must equal the storage content of the previous stage,
 $s_{t-1}$, plus a stochastic inflow, $I_t$, minus what is being released in $t$, $r_t$.
@@ -223,6 +234,10 @@ i.e. the $i^{th}$""",
         for case in cases:
             s = markdown2html(case)
             self.assertIn(case, unescape(s))
+
+    def test_markdown2html_math_environment_case(self):
+        result = markdown2html(r"\begin{CD} *text* \end{cd}")
+        self.assertIn("<em>text</em>", result)
 
     @onlyif_cmds_exist("pandoc")
     def test_markdown2rst(self):
